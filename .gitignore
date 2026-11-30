@@ -1,0 +1,21 @@
+# Raw & extracted datasets (shared via Google Drive, not GitHub)
+data/raw/
+data/nyu_v2/
+data/kitti_eigen_test/
+
+# Model checkpoints & bulky prediction arrays
+checkpoints/
+preds/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
