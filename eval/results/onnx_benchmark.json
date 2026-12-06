@@ -1,0 +1,24 @@
+{
+  "image_size": 256,
+  "onnx_path": "d:\\depth_estimation_project\\checkpoints\\pix2pix_nyu_256\\generator.onnx",
+  "onnx_size_mb": 0.16,
+  "pytorch_cpu_fp32": {
+    "latency_mean_ms": 232.91,
+    "fps": 4.29
+  },
+  "onnxruntime_cpu_fp32": {
+    "latency_mean_ms": 99.58,
+    "fps": 10.04,
+    "speedup_vs_pytorch": 2.34,
+    "max_abs_diff_norm": 0.0,
+    "max_abs_diff_meters": 2e-06
+  },
+  "onnxruntime_cpu_int8": {
+    "onnx_path": "d:\\depth_estimation_project\\checkpoints\\pix2pix_nyu_256\\generator_int8.onnx",
+    "size_mb": 151.79,
+    "latency_mean_ms": 102.85,
+    "fps": 9.72,
+    "speedup_vs_pytorch": 2.26,
+    "mean_abs_diff_meters": 0.0027
+  }
+}
