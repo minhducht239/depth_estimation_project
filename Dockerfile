@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install CPU PyTorch + serving dependencies (small image size for CI & Cloud Run)
 RUN pip install --upgrade pip && \
     pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision && \
-    pip install numpy Pillow opencv-python-headless pydantic fastapi "uvicorn[standard]" python-multipart onnxruntime
+    pip install numpy Pillow opencv-python-headless pydantic fastapi "uvicorn[standard]" python-multipart onnxruntime tqdm
 
 COPY models/pix2pix/ ./models/pix2pix/
 COPY api/ ./api/

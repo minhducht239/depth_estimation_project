@@ -38,6 +38,15 @@ jobs:
       - name: Smoke-test container healthcheck
         run: |
           docker run -d --name api-smoke -p 8000:8000 depth-estimation-pix2pix:ci
-          sleep 5
-          curl -f http://127.0.0.1:8000/health
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              echo ""
+              docker rm -f api-smoke
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Container failed to become healthy. Logs:"
+          docker logs api-smoke
           docker rm -f api-smoke
+          exit 1
