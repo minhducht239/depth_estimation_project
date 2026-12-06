@@ -1,0 +1,43 @@
+name: Continuous Docker Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - ".dockerignore"
+      - "api/**"
+      - "models/pix2pix/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "api/**"
+      - "models/pix2pix/**"
+
+jobs:
+  build-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build serving image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: depth-estimation-pix2pix:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke-test container healthcheck
+        run: |
+          docker run -d --name api-smoke -p 8000:8000 depth-estimation-pix2pix:ci
+          sleep 5
+          curl -f http://127.0.0.1:8000/health
+          docker rm -f api-smoke

@@ -33,6 +33,7 @@ from pathlib import Path, PurePosixPath
 import cv2
 import h5py
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -130,7 +131,16 @@ def prepare_nyu(data_root: Path, download: bool = False, ablation_seed: int = 42
     ablation_100_ids = sorted(rng.choice(test_ids, size=100, replace=False).tolist())
     sample_5_ids = test_ids[:5]
 
+    # Internal 715 train / 80 val split (from 795 Eigen train) to keep 654 test 100% untouched
+    val_rng = np.random.default_rng(ablation_seed)
+    val_80_ids = sorted(val_rng.choice(train_ids, size=80, replace=False).tolist())
+    val_set = set(val_80_ids)
+    train_715_ids = [i for i in train_ids if i not in val_set]
+    assert len(train_715_ids) == 715 and len(val_80_ids) == 80
+
     (splits_dir / "nyu_train.txt").write_text("\n".join(train_ids) + "\n", encoding="utf-8")
+    (splits_dir / "nyu_train_715.txt").write_text("\n".join(train_715_ids) + "\n", encoding="utf-8")
+    (splits_dir / "nyu_val_80.txt").write_text("\n".join(val_80_ids) + "\n", encoding="utf-8")
     (splits_dir / "nyu_test.txt").write_text("\n".join(test_ids) + "\n", encoding="utf-8")
     (splits_dir / "nyu_ablation_100.txt").write_text(
         "\n".join(ablation_100_ids) + "\n", encoding="utf-8"
@@ -139,7 +149,8 @@ def prepare_nyu(data_root: Path, download: bool = False, ablation_seed: int = 42
         "\n".join(sample_5_ids) + "\n", encoding="utf-8"
     )
     print(
-        f"[NYU] Done: 795 train, 654 test, 100 ablation (seed={ablation_seed}), 5 sample IDs."
+        f"[NYU] Done: 795 train (715 train / 80 internal val), 654 test, "
+        f"100 ablation (seed={ablation_seed}), 5 sample IDs."
     )
 
 
@@ -196,7 +207,7 @@ def prepare_kitti(data_root: Path, download: bool = False) -> None:
                 depth_out.write_bytes(src.read())
 
     (splits_dir / "kitti_test.txt").write_text("\n".join(common_ids) + "\n", encoding="utf-8")
-    print(f"[KITTI] Done: 652 matched RGB + uint16 Depth pairs.")
+    print("[KITTI] Done: 652 matched RGB + uint16 Depth pairs.")
 
 
 def verify_datasets(data_root: Path, results_dir: Path) -> None:
@@ -213,9 +224,9 @@ def verify_datasets(data_root: Path, results_dir: Path) -> None:
         test_pngs = sorted(p.stem for p in nyu_test_dir.glob("*.png"))
         test_npys = sorted(p.stem for p in nyu_test_dir.glob("*.npy"))
         ablation_ids = [
-            l.strip()
-            for l in (splits_dir / "nyu_ablation_100.txt").read_text(encoding="utf-8").splitlines()
-            if l.strip()
+            line.strip()
+            for line in (splits_dir / "nyu_ablation_100.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip()
         ]
 
         assert len(train_pngs) == 795 and train_pngs == train_npys, "NYU train mismatch!"
@@ -242,9 +253,9 @@ def verify_datasets(data_root: Path, results_dir: Path) -> None:
     kitti_ok = kitti_rgb_dir.exists() and (splits_dir / "kitti_test.txt").exists()
     if kitti_ok:
         kitti_ids = [
-            l.strip()
-            for l in (splits_dir / "kitti_test.txt").read_text(encoding="utf-8").splitlines()
-            if l.strip()
+            line.strip()
+            for line in (splits_dir / "kitti_test.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip()
         ]
         assert len(kitti_ids) == 652, f"Expected 652 KITTI IDs, got {len(kitti_ids)}"
         rgb0 = np.asarray(Image.open(kitti_rgb_dir / f"{kitti_ids[0]}.png"))

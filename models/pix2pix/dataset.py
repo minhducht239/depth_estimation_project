@@ -12,14 +12,14 @@ Follows Section 3.1 of the implementation plan:
 
 from __future__ import annotations
 
-from pathlib import Path
 import random
-from typing import Sequence
+from collections.abc import Sequence
+from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageEnhance
 import torch
+from PIL import Image, ImageEnhance
 from torch.utils.data import Dataset
 
 DEPTH_MAX_METERS: float = 10.0

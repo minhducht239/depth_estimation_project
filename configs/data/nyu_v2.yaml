@@ -1,0 +1,7 @@
+data_dir: data/nyu_v2
+train_split_file: data/splits/nyu_train_715.txt
+val_split_file: data/splits/nyu_val_80.txt
+val_in_train_dir: true
+max_depth: 10.0
+brightness_jitter: 0.15
+contrast_jitter: 0.15

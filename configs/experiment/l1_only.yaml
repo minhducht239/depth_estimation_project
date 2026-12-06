@@ -1,0 +1,5 @@
+# @package _global_
+experiment:
+  name: pix2pix_nyu_256_l1only
+  lambda_gan: 0.0
+  lambda_l1: 100.0

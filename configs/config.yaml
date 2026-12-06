@@ -1,0 +1,25 @@
+defaults:
+  - data: nyu_v2
+  - model: pix2pix_256
+  - training: default
+  - tracking: wandb_tb
+  - experiment: cgan_l1
+  - _self_
+
+seed: 42
+run_name: ${experiment.name}
+output_dir: checkpoints/${run_name}
+resume: null
+
+profiler:
+  enabled: false
+  wait_steps: 1
+  warmup_steps: 1
+  active_steps: 3
+  log_dir: profiler_logs/${run_name}
+
+hydra:
+  run:
+    dir: outputs/${run_name}/${now:%Y-%m-%d_%H-%M-%S}
+  job:
+    chdir: false

@@ -1,0 +1,44 @@
+name: CI — Lint & Unit Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies (CPU PyTorch + MLOps test stack)
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+          pip install numpy scipy Pillow opencv-python-headless matplotlib tqdm hydra-core omegaconf pydantic fastapi python-multipart onnx onnxruntime onnxscript
+          pip install -r requirements_tests.txt
+
+      - name: Lint with Ruff
+        run: ruff check models/ eval/ api/ monitoring/ scripts/ tests/
+
+      - name: Run Pytest with Coverage
+        run: pytest --cov --cov-report=term-missing --cov-report=xml
+
+      - name: Upload coverage report
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml

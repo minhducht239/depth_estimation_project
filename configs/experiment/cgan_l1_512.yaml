@@ -1,0 +1,13 @@
+# @package _global_
+defaults:
+  - override /model: pix2pix_512
+
+experiment:
+  name: pix2pix_nyu_512
+  lambda_gan: 1.0
+  lambda_l1: 100.0
+
+training:
+  epochs: 150
+  batch_size: 8
+  lr_decay_start: 75

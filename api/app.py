@@ -1,0 +1,282 @@
+"""FastAPI Online Inference Service for Pix2Pix Depth Estimation (Module 6.2 & 7).
+
+Features:
+- Pydantic request/response schemas & input validation
+- Supports both PyTorch (.pt) and ONNX Runtime (.onnx) backends via PIX2PIX_CHECKPOINT
+- Aspect-ratio-aware inference (sliding window for wide scenes like KITTI)
+- Built-in operational & prediction monitoring telemetry (/metrics)
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import os
+import time
+from collections import deque
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
+
+from models.pix2pix.dataset import DEPTH_MAX_METERS, denormalize_depth, rgb_pil_to_tensor
+from models.pix2pix.infer import predict_single_image
+from models.pix2pix.networks import UNetGenerator
+
+
+class HealthResponse(BaseModel):
+    status: str = "ok"
+    backend: str
+    device: str
+    image_size: int
+    checkpoint_loaded: bool
+    checkpoint_path: str | None = None
+
+
+class DepthStats(BaseModel):
+    min_m: float
+    max_m: float
+    mean_m: float
+    std_m: float
+    p50_m: float
+    p95_m: float
+
+
+class InputFeatures(BaseModel):
+    width: int = Field(..., gt=0)
+    height: int = Field(..., gt=0)
+    aspect_ratio: float = Field(..., gt=0)
+    brightness_mean: float = Field(..., ge=0.0, le=1.0)
+    contrast_std: float = Field(..., ge=0.0, le=1.0)
+
+
+class PredictResponse(BaseModel):
+    backend: str
+    latency_ms: float
+    wide_mode_used: str
+    input_features: InputFeatures
+    depth_stats: DepthStats
+    drift_warnings: list[str]
+    colormap_png_b64: str | None = None
+
+
+class MetricsResponse(BaseModel):
+    total_requests: int
+    avg_latency_ms: float
+    p95_latency_ms: float
+    avg_pred_depth_m: float
+    wide_aspect_requests: int
+
+
+class Pix2PixService:
+    """Thread-safe inference wrapper supporting PyTorch and ONNX Runtime."""
+
+    def __init__(
+        self,
+        checkpoint_path: str | None = None,
+        image_size: int = 256,
+    ) -> None:
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.image_size = image_size
+        self.max_depth = DEPTH_MAX_METERS
+        self.checkpoint_path = checkpoint_path or None
+        self.checkpoint_loaded = False
+        self.backend = "pytorch"
+        self.net_g: UNetGenerator | None = None
+        self.ort_session = None
+
+        # Sliding telemetry buffer (Module 7: operational + prediction monitoring)
+        self.total_requests = 0
+        self.wide_aspect_requests = 0
+        self._latencies_ms: deque[float] = deque(maxlen=500)
+        self._pred_means: deque[float] = deque(maxlen=500)
+
+        self._load_model()
+
+    def _load_model(self) -> None:
+        if self.checkpoint_path and Path(self.checkpoint_path).exists():
+            p = Path(self.checkpoint_path)
+            if p.suffix.lower() == ".onnx":
+                import onnxruntime as ort
+
+                providers = (
+                    ["CUDAExecutionProvider", "CPUExecutionProvider"]
+                    if torch.cuda.is_available()
+                    else ["CPUExecutionProvider"]
+                )
+                self.ort_session = ort.InferenceSession(str(p), providers=providers)
+                shape = self.ort_session.get_inputs()[0].shape
+                if isinstance(shape[-1], int):
+                    self.image_size = int(shape[-1])
+                self.backend = "onnx"
+                self.checkpoint_loaded = True
+                return
+
+            ckpt = torch.load(p, map_location=self.device, weights_only=False)
+            self.image_size = int(ckpt.get("image_size", self.image_size))
+            self.max_depth = float(ckpt.get("max_depth", DEPTH_MAX_METERS))
+            self.net_g = UNetGenerator(
+                image_size=self.image_size,
+                ngf=int(ckpt.get("ngf", 64)),
+                norm_type=str(ckpt.get("norm", "batch")),
+            ).to(self.device)
+            self.net_g.load_state_dict(ckpt["net_g"])
+            self.net_g.eval()
+            self.backend = "pytorch"
+            self.checkpoint_loaded = True
+            return
+
+        # Fallback uninitialized model so API /health and smoke tests work cleanly without weights
+        self.net_g = UNetGenerator(image_size=self.image_size).to(self.device)
+        self.net_g.eval()
+        self.backend = "pytorch"
+        self.checkpoint_loaded = False
+
+    def predict(
+        self, rgb_pil: Image.Image, wide_mode: str = "sliding", return_png: bool = False
+    ) -> PredictResponse:
+        orig_w, orig_h = rgb_pil.size
+        rgb_np = np.asarray(rgb_pil, dtype=np.float32) / 255.0
+        gray = 0.299 * rgb_np[:, :, 0] + 0.587 * rgb_np[:, :, 1] + 0.114 * rgb_np[:, :, 2]
+        aspect = orig_w / max(orig_h, 1)
+
+        input_feats = InputFeatures(
+            width=orig_w,
+            height=orig_h,
+            aspect_ratio=round(aspect, 4),
+            brightness_mean=round(float(gray.mean()), 4),
+            contrast_std=round(float(gray.std()), 4),
+        )
+
+        # Online domain-shift sanity flags (NYU reference: aspect ~1.33, brightness ~0.48)
+        warnings: list[str] = []
+        if aspect > 1.8:
+            warnings.append(
+                f"Wide aspect ratio ({aspect:.2f} > 1.80, outdoor/KITTI-like domain shift)"
+            )
+            self.wide_aspect_requests += 1
+        if input_feats.brightness_mean < 0.18:
+            warnings.append(f"Low-light input (brightness={input_feats.brightness_mean:.2f})")
+        elif input_feats.brightness_mean > 0.85:
+            warnings.append(f"Overexposed input (brightness={input_feats.brightness_mean:.2f})")
+
+        t0 = time.perf_counter()
+        if self.backend == "onnx" and self.ort_session is not None:
+            tensor = rgb_pil_to_tensor(rgb_pil, self.image_size).unsqueeze(0).numpy()
+            inp_name = self.ort_session.get_inputs()[0].name
+            out = self.ort_session.run(None, {inp_name: tensor})[0]
+            pred_m = denormalize_depth(out[0, 0], max_depth=self.max_depth)
+            if pred_m.shape != (orig_h, orig_w):
+                pred_m = cv2.resize(pred_m, (orig_w, orig_h), interpolation=cv2.INTER_LINEAR)
+            used_mode = "resize"
+        else:
+            assert self.net_g is not None
+            pred_m = predict_single_image(
+                net_g=self.net_g,
+                rgb_pil=rgb_pil,
+                image_size=self.image_size,
+                device=self.device,
+                use_amp=self.device.type == "cuda",
+                max_depth=self.max_depth,
+                wide_mode=wide_mode,
+            )
+            used_mode = wide_mode if (wide_mode == "sliding" and aspect > 1.8) else "resize"
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+
+        stats = DepthStats(
+            min_m=round(float(pred_m.min()), 4),
+            max_m=round(float(pred_m.max()), 4),
+            mean_m=round(float(pred_m.mean()), 4),
+            std_m=round(float(pred_m.std()), 4),
+            p50_m=round(float(np.percentile(pred_m, 50)), 4),
+            p95_m=round(float(np.percentile(pred_m, 95)), 4),
+        )
+
+        self.total_requests += 1
+        self._latencies_ms.append(latency_ms)
+        self._pred_means.append(stats.mean_m)
+
+        png_b64 = None
+        if return_png:
+            p2, p98 = np.percentile(pred_m, [2, 98])
+            norm = np.clip((pred_m - p2) / max(p98 - p2, 1e-6), 0.0, 1.0)
+            inv = ((1.0 - norm) * 255.0).astype(np.uint8)  # near=bright/warm, far=dark/cool
+            colored = cv2.applyColorMap(inv, cv2.COLORMAP_INFERNO)
+            ok, buf = cv2.imencode(".png", colored)
+            if ok:
+                png_b64 = base64.b64encode(buf.tobytes()).decode("ascii")
+
+        return PredictResponse(
+            backend=self.backend,
+            latency_ms=round(latency_ms, 2),
+            wide_mode_used=used_mode,
+            input_features=input_feats,
+            depth_stats=stats,
+            drift_warnings=warnings,
+            colormap_png_b64=png_b64,
+        )
+
+    def get_metrics(self) -> MetricsResponse:
+        lats = list(self._latencies_ms)
+        means = list(self._pred_means)
+        return MetricsResponse(
+            total_requests=self.total_requests,
+            avg_latency_ms=round(float(np.mean(lats)) if lats else 0.0, 2),
+            p95_latency_ms=round(float(np.percentile(lats, 95)) if lats else 0.0, 2),
+            avg_pred_depth_m=round(float(np.mean(means)) if means else 0.0, 4),
+            wide_aspect_requests=self.wide_aspect_requests,
+        )
+
+
+def create_app(
+    checkpoint_path: str | None = None,
+    image_size: int | None = None,
+) -> FastAPI:
+    ckpt = checkpoint_path if checkpoint_path is not None else os.environ.get("PIX2PIX_CHECKPOINT", "")
+    sz = image_size if image_size is not None else int(os.environ.get("PIX2PIX_IMAGE_SIZE", "256"))
+    service = Pix2PixService(checkpoint_path=ckpt or None, image_size=sz)
+
+    application = FastAPI(
+        title="Pix2Pix Monocular Depth Estimation API",
+        version="0.2.0",
+        description="Online RGB-to-Depth serving with Pydantic validation & drift telemetry",
+    )
+    application.state.service = service
+
+    @application.get("/health", response_model=HealthResponse)
+    def health() -> HealthResponse:
+        return HealthResponse(
+            backend=service.backend,
+            device=str(service.device),
+            image_size=service.image_size,
+            checkpoint_loaded=service.checkpoint_loaded,
+            checkpoint_path=service.checkpoint_path,
+        )
+
+    @application.get("/metrics", response_model=MetricsResponse)
+    def metrics() -> MetricsResponse:
+        return service.get_metrics()
+
+    @application.post("/predict", response_model=PredictResponse)
+    async def predict(
+        file: UploadFile = File(...),
+        wide_mode: str = Query("sliding", pattern="^(sliding|resize)$"),
+        return_png: bool = Query(False),
+    ) -> PredictResponse:
+        raw = await file.read()
+        if not raw:
+            raise HTTPException(status_code=400, detail="Empty file uploaded.")
+        try:
+            rgb_pil = Image.open(io.BytesIO(raw)).convert("RGB")
+        except (UnidentifiedImageError, OSError) as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}") from exc
+        return service.predict(rgb_pil=rgb_pil, wide_mode=wide_mode, return_png=return_png)
+
+    return application
+
+
+app = create_app()

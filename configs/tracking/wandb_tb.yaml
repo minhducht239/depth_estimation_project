@@ -1,0 +1,12 @@
+wandb:
+  enabled: true
+  project: hust-depth-estimation
+  entity: null
+  mode: online
+  tags:
+    - pix2pix
+    - nyu_v2
+
+tensorboard:
+  enabled: true
+  log_dir: runs/${run_name}

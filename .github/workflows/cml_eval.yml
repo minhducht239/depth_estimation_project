@@ -1,0 +1,86 @@
+name: CML — Evaluation & Drift Report
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "eval/results/*.csv"
+      - "monitoring/reports/*.json"
+  pull_request:
+    branches: [main]
+    paths:
+      - "eval/results/*.csv"
+      - "monitoring/reports/*.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  cml-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate Markdown Evaluation & Drift Report
+        run: |
+          python - << 'EOF' > cml_report.md
+          import csv, json
+          from pathlib import Path
+
+          print("## Depth Estimation — Continuous ML Evaluation Report\n")
+          csvs = sorted(Path("eval/results").glob("*.csv"))
+          if csvs:
+              for c in csvs:
+                  print(f"### `{c.name}`\n")
+                  with c.open(encoding="utf-8") as f:
+                      rows = list(csv.DictReader(f))
+                  if not rows:
+                      continue
+                  headers = list(rows[0].keys())
+                  print("| " + " | ".join(headers) + " |")
+                  print("| " + " | ".join(["---"] * len(headers)) + " |")
+                  for r in rows:
+                      print("| " + " | ".join(str(r[h]) for h in headers) + " |")
+                  print()
+          else:
+              print("_No evaluation CSV files found in `eval/results/` yet._\n")
+
+          reports = sorted(Path("monitoring/reports").glob("*.json"))
+          if reports:
+              print("## Data Distribution Shift (KS-Test Drift Summary)\n")
+              for rp in reports:
+                  data = json.loads(rp.read_text(encoding="utf-8"))
+                  print(f"### `{rp.name}` (`{data.get('reference_name')}` vs `{data.get('current_name')}`)\n")
+                  print(f"- **Overall Drift Detected:** `{data.get('overall_drift_detected')}`")
+                  print(f"- **Drifted Features:** `{data.get('drifted_feature_count')} / {data.get('total_features')}`\n")
+                  print("| Feature | Ref Mean | Cur Mean | KS Stat | p-value | Drift? |")
+                  print("| --- | ---: | ---: | ---: | ---: | :---: |")
+                  for feat in data.get("features", []):
+                      flag = "YES" if feat["drift_detected"] else "no"
+                      print(
+                          f"| `{feat['feature']}` | {feat['ref_mean']:.4f} | {feat['cur_mean']:.4f} | "
+                          f"{feat['ks_statistic']:.4f} | {feat['p_value']:.2e} | {flag} |"
+                      )
+                  print()
+          EOF
+          cat cml_report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post CML comment on Pull Request
+        if: github.event_name == 'pull_request'
+        uses: iterative/setup-cml@v2
+        with:
+          version: latest
+
+      - name: Publish PR comment
+        if: github.event_name == 'pull_request'
+        env:
+          REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: cml comment create --update cml_report.md

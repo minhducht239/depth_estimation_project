@@ -1,0 +1,7 @@
+image_size: 256
+in_channels: 3
+out_channels: 1
+ngf: 64
+ndf: 64
+norm: batch
+gan_mode: vanilla

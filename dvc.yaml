@@ -1,0 +1,72 @@
+# Reproducible ML Pipeline DAG (Module 1.2 & 4.2: DVC + Continuous ML)
+# Run end-to-end with: dvc repro
+stages:
+  prepare_data:
+    cmd: python scripts/prepare_data.py --download
+    deps:
+      - scripts/prepare_data.py
+    outs:
+      - data/splits/nyu_train_715.txt
+      - data/splits/nyu_val_80.txt
+      - data/splits/nyu_test.txt
+      - data/splits/nyu_ablation_100.txt
+      - data/splits/kitti_test.txt
+
+  train_pix2pix:
+    cmd: python models/pix2pix/train.py experiment=cgan_l1
+    deps:
+      - configs/config.yaml
+      - configs/model/pix2pix_256.yaml
+      - configs/experiment/cgan_l1.yaml
+      - data/splits/nyu_train_715.txt
+      - data/splits/nyu_val_80.txt
+      - models/pix2pix/networks.py
+      - models/pix2pix/dataset.py
+      - models/pix2pix/train.py
+    outs:
+      - checkpoints/pix2pix_nyu_256/best.pt
+    metrics:
+      - checkpoints/pix2pix_nyu_256/history.csv:
+          cache: false
+
+  infer_pix2pix:
+    cmd: >-
+      python models/pix2pix/infer.py
+      --checkpoint checkpoints/pix2pix_nyu_256/best.pt
+      --config-tag pix2pix_nyu_256
+      --splits nyu_test kitti_test
+      --wide-mode sliding
+    deps:
+      - checkpoints/pix2pix_nyu_256/best.pt
+      - models/pix2pix/infer.py
+      - data/splits/nyu_test.txt
+      - data/splits/kitti_test.txt
+    outs:
+      - preds/pix2pix_nyu_256/perf.json
+
+  evaluate_pix2pix:
+    cmd: >-
+      python eval/evaluate.py
+      --pred-dir preds/pix2pix_nyu_256
+      --splits nyu_test nyu_ablation_100 kitti_test
+      --out-csv eval/results/pix2pix_nyu_256_eval.csv
+    deps:
+      - eval/evaluate.py
+      - preds/pix2pix_nyu_256/perf.json
+    metrics:
+      - eval/results/pix2pix_nyu_256_eval.csv:
+          cache: false
+
+  monitor_drift:
+    cmd: >-
+      python monitoring/drift_monitor.py
+      --ref-dir data/nyu_v2/train
+      --cur-dir data/kitti_eigen_test/rgb
+      --ref-name nyu_train
+      --cur-name kitti_test
+      --out-dir monitoring/reports
+    deps:
+      - monitoring/drift_monitor.py
+    metrics:
+      - monitoring/reports/drift_nyu_train_vs_kitti_test.json:
+          cache: false

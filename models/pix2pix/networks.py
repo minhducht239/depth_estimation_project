@@ -8,6 +8,7 @@ Supports both 256x256 (num_downs=8) and 512x512 (num_downs=9) resolutions.
 from __future__ import annotations
 
 import functools
+
 import torch
 import torch.nn as nn
 

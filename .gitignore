@@ -1,18 +1,37 @@
-# Raw & extracted datasets (shared via Google Drive, not GitHub)
+# Raw & extracted datasets (managed via DVC / Google Drive, not GitHub)
 data/raw/
 data/nyu_v2/
 data/kitti_eigen_test/
 
-# Model checkpoints & bulky prediction arrays
+# Model checkpoints, exported weights & bulky prediction arrays
 checkpoints/
 preds/
+*.pt
+*.pth
+*.onnx
 
-# Python caches
+# MLOps experiment tracking & Hydra outputs
+outputs/
+multirun/
+wandb/
+runs/
+profiler_logs/
+
+# Course slides / reference folders
+New folder/
+
+# Python caches & virtual environments
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
 
 # OS / IDE
 .DS_Store
