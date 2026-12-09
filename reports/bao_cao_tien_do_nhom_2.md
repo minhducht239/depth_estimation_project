@@ -2,11 +2,27 @@
 
 **Đề tài:** Ước lượng ảnh độ sâu từ ảnh màu RGB bằng mô hình tạo sinh
 **Đơn vị:** Nhóm 2 — Đại học Bách khoa Hà Nội (HUST)
-**Mục tiêu buổi báo cáo:** Tóm tắt đề tài đã chọn buổi đầu, làm rõ **phân công chi tiết từng thành viên**, và tập trung trình bày **các kết quả thực tế đã hoàn thành đến hiện tại** (kèm minh chứng số liệu, biểu đồ và mã nguồn).
+**Mục tiêu buổi báo cáo:**
+1. Tóm tắt ngắn gọn đề tài đã trình bày buổi đầu và **khắc phục triệt để 6 góp ý của giảng viên từ bản slide trước** (`HUST PPT Template 2021 ( Red 3X4).pdf`).
+2. Làm rõ **phân công chi tiết từng thành viên** (khắc phục Slide 22 cũ).
+3. Tập trung trình bày **các kết quả thực nghiệm đã hoàn thành thực tế** (Đức `20250792E` & Hương `20251084E`).
 
 ---
 
-## CẤU TRÚC SLIDE ĐỀ XUẤT (11 SLIDES — THỜI LƯỢNG 8–10 PHÚT)
+## BẢNG ĐỐI SOÁT 6 GÓP Ý TỪ BÁO CÁO TRƯỚC (CHECKLIST ĐÃ XỬ LÝ)
+
+| STT | Góp ý cần lưu ý từ báo cáo trước | Đã bổ sung & giải quyết tại |
+| :-: | :--- | :--- |
+| 1 | `[x]` **Tại sao chọn 2 mô hình Diffusion (`Marigold` & `Lotus`)?** | **Slide 2** *(tách rõ 4 cơ chế tạo sinh: Multi-step $\epsilon$-pred vs 1-step $x_0$-pred + Lotus-G/D)* |
+| 2 | `[x]` **Điểm mạnh / yếu điều chỉnh sát bài toán RGB → Depth** | **Slide 3** *(viết lại hoàn toàn bảng ưu–nhược gắn với scale ambiguity, biên vật thể, zero-shot, tốc độ)* |
+| 3 | `[x]` **Chứng minh mạnh / yếu bằng cơ sở & số liệu thật** | **Slide 3, Slide 8–12** *(chứng minh bằng số liệu thật của Pix2Pix, Lotus-G/D, DA-V2, Ablation & KS-test)* |
+| 4 | `[x]` **Lý do chọn bộ dữ liệu — khác gì nhau?** | **Slide 4** *(bảng đối chiếu 6 tiêu chí thực đo trên 2,101 ảnh: cảm biến, mật độ, tầm đo, tỷ lệ khung hình, KS-test)* |
+| 5 | `[x]` **Công cụ sử dụng (dùng để làm gì, vì sao chọn?)** | **Slide 5** *(phân nhóm rõ vai trò từng công cụ, không liệt kê chung chung)* |
+| 6 | `[x]` **Giải thích rõ vì sao chọn các chỉ số đánh giá** | **Slide 5 & Slide 6** *(giải thích Eigen/Garg Crop, Scale/Shift, AbsRel vs RMSE vs $\delta_1,\delta_2,\delta_3$ & 3D Point Cloud)* |
+
+---
+
+## CẤU TRÚC SLIDE ĐỀ XUẤT (14 SLIDES — THỜI LƯỢNG 10–12 PHÚT)
 
 ---
 
@@ -21,131 +37,175 @@
 
 ---
 
-### SLIDE 2: TÓM TẮT ĐỀ TÀI & PHẠM VI LỰA CHỌN (NHẮC LẠI BUỔI 1 — NGẮN GỌN)
-*(Chỉ trình bày ~45 giây để nhắc bối cảnh theo yêu cầu giảng viên)*
-- **Bài toán:** Từ 1 ảnh RGB đơn → sinh bản đồ độ sâu (Depth Map) dày đặc theo từng pixel.
-- **4 cơ chế tạo sinh triển khai & so sánh** *(đã thống nhất rõ từ nhận xét buổi 1)*:
-  1. **Conditional GAN (Supervised):** Pix2Pix *(huấn luyện có giám sát trên NYU v2)*.
-  2. **Multi-step Latent Diffusion:** Marigold *(zero-shot từ Stable Diffusion)*.
-  3. **Flow Matching:** DepthFM *(ít bước suy luận theo trường vận tốc)*.
-  4. **1-step Diffusion:** Lotus-G (tạo sinh) & Lotus-D (hồi quy trực tiếp).
-  - **Baseline phi tạo sinh đối chiếu:** Depth Anything V2.
-- **Bộ dữ liệu & Chuẩn đánh giá:**
-  - **NYU Depth v2** (trong nhà): `795` train (`715` train / `80` val nội bộ) & `654` test (Eigen Split).
-  - **KITTI Eigen Test Split** (ngoài trời): `652` ảnh chuẩn học thuật + **10–15 ảnh tự chụp thực tế**.
-  - **Đánh giá công bằng:** Cùng vùng crop (Eigen / Garg), cùng phép căn chỉnh **Scale/Shift**, đo `AbsRel`, `RMSE`, $\delta_1, \delta_2, \delta_3$, `Latency`, `VRAM`, và **Demo tái dựng 3D Point Cloud**.
+### SLIDE 2: TÓM TẮT ĐỀ TÀI & LÝ DO CHỌN 4 CƠ CHẾ (VÌ SAO CÓ 2 MÔ HÌNH DIFFUSION?)
+*(Giải quyết góp ý `[x] 2 mô hình dfs ?` và lỗi Slide 4 vs Slide 6 buổi trước)*
+
+- **Bài toán:** Từ 1 ảnh RGB đơn → sinh bản đồ độ sâu dày đặc (*ill-posed*, mất chiều sâu $Z$, tồn tại bất định thang đo).
+- **4 cơ chế tạo sinh khác biệt nhau về bản chất + 1 Baseline đối chiếu:**
+  1. **Conditional GAN — Pix2Pix:** Học có giám sát từ đầu bằng cặp `(RGB, Depth)` → đại diện **sinh 1 bước không cần tiền huấn luyện**.
+  2. **Multi-step Diffusion — Marigold:** Khử nhiễu lặp nhiều bước ($T = 10\text{--}50$), dự đoán **nhiễu $\epsilon$** (*$\epsilon$-prediction*) kết hợp *test-time ensemble* từ Stable Diffusion.
+  3. **Flow Matching — DepthFM:** Học **trường vận tốc** đi theo quỹ đạo thẳng từ ảnh sang độ sâu → giảm mạnh xuống còn **2–4 bước**.
+  4. **1-step Diffusion — Lotus (`Lotus-G` & `Lotus-D`):** Đổi mục tiêu sang dự đoán trực tiếp **latent sạch $x_0$** (*$x_0$-prediction*) chỉ trong **1 bước duy nhất ($T = 1$)** kèm *detail preserver*.
+  - **Baseline phi tạo sinh (Discriminative):** **Depth Anything V2-Base** để đối chiếu xem mô hình tạo sinh đang đứng ở đâu so với mô hình hồi quy hiện đại.
+- **Tại sao chọn CẢ 2 mô hình Diffusion (`Marigold` và `Lotus`)?**
+  1. **Khác nhau hoàn toàn về cơ chế lấy mẫu & mục tiêu huấn luyện:** `Marigold` là *multi-step $\epsilon$-prediction* (chậm, cần lặp nhiều bước + ensemble), còn `Lotus` là *1-step $x_0$-prediction* (tối ưu hóa bước nhảy từ 50 bước xuống 1 bước).
+  2. **Cho phép thí nghiệm đối chứng "Sinh vs. Hồi quy" trên cùng một kiến trúc:** `Lotus` có song song **`Lotus-G`** (tạo sinh có nhiễu đầu vào) và **`Lotus-D`** (hồi quy trực tiếp không nhiễu) → trả lời trực tiếp câu hỏi khoa học *"bản thân tính tạo sinh đóng góp gì cho độ sâu?"*.
 
 ---
 
-### SLIDE 3: PHÂN CÔNG CHI TIẾT CÔNG VIỆC TỪNG THÀNH VIÊN *(TRỌNG TÂM)*
-*(Thay thế hoàn toàn Slide 22 cũ bị gộp chung "Nhiệm vụ chung" — nêu rõ từng đầu việc, đầu ra và trạng thái hiện tại)*
+### SLIDE 3: PHÂN TÍCH ĐIỂM MẠNH / YẾU THEO BÀI TOÁN RGB → DEPTH & CHỨNG MINH
+*(Giải quyết góp ý `[x] điểm mạnh yếu điều chỉnh lại cho bài toán` và `[x] chứng minh mạnh yếu` — thay thế Slide 14 cũ quá chung chung)*
+
+| Cơ chế / Mô hình | Điểm mạnh **đối với bài toán ước lượng độ sâu** | Điểm yếu **đối với bài toán ước lượng độ sâu** | Chứng minh (Cơ sở & Số liệu thực nghiệm) |
+| :--- | :--- | :--- | :--- |
+| **Pix2Pix**<br>*(cGAN supervised)* | • Học trực tiếp **độ sâu mét tuyệt đối (`metric_depth`)** không cần căn chỉnh nếu đúng miền.<br>• Suy luận 1 bước siêu nhanh, nhẹ, đáp ứng **thời gian thực**.<br>• Nhánh PatchGAN giữ **biên vật thể sắc nét** hơn hồi quy $L_1$ thuần. | • **Bị khóa chặt trong miền huấn luyện** (`0–10 m` phòng kín), không tổng quát hóa *zero-shot* sang ngoài trời.<br>• Dễ lệch thang đo toàn cục khi ánh sáng thay đổi; phụ thuộc mạnh vào cỡ tập nhãn ghép cặp. | **Đã chứng minh thực nghiệm:**<br>• Ablation: `cGAN+L1` giảm `6.2%` `AbsRel` direct và tăng `+3.4%` $\delta_1$ so với `L1-only` (biên sắc nét rõ trên Hình Slide 10).<br>• Cross-domain KITTI: $\delta_1$ sập từ `68.7% → 35.2%`; KS-test chỉ ra độ sâu dự đoán bị kẹt quanh `2.58 m` thay vì `80 m`. |
+| **Lotus (`G` & `D`)**<br>*(1-step Diffusion)* | • Kế thừa tri thức hình học 3D từ Stable Diffusion → **zero-shot cực tốt cả trong nhà & ngoài trời** chỉ với **1 bước**.<br>• `Lotus-G` giữ chi tiết/độ chính xác tương đối (`AbsRel`) sát baseline; `Lotus-D` ổn định, ít ngoại lai vùng xa (`RMSE` thấp nhất). | • Chỉ dự đoán độ sâu tương đối (*affine-invariant*), bắt buộc căn chỉnh Scale/Shift để lấy đơn vị mét.<br>• `Lotus-G` ở không gian `disparity` dễ bị khuếch đại nhiễu ở vùng xa `40–80 m` (tăng `RMSE`). | **Đã chứng minh thực nghiệm:**<br>• NYU: `δ₁ = 95.0%` (`AbsRel = 0.0641`, giảm `3.3×` so với Pix2Pix).<br>• KITTI zero-shot: `Lotus-G` đạt `AbsRel = 0.0851` (ngang `DA-V2` `0.0847`); `Lotus-D` vô địch `RMSE = 3.075 m` (thấp hơn `DA-V2` `14.7%` và `Lotus-G` `23.2%`), độ tụt $\delta_1$ chỉ `-2.01%`. |
+| **Marigold**<br>*(Multi-step Diffusion)* | • Khử nhiễu lặp nhiều bước + *ensemble* giúp tái tạo **biên vật thể mảnh, độ chi tiết mịn** và độ bền cao trên cảnh phức tạp (kính, vật nhỏ). | • **Độ trễ rất lớn** do lặp nhiều bước UNet × nhiều lần ensemble → khó dùng thời gian thực.<br>• Đầu ra *affine-invariant*, cần Scale/Shift. | *Cơ sở lý thuyết (Ke et al., CVPR 2024) + đang kiểm chứng bằng Ablation `steps` $\in \{1,4,10,50\}$ & `ensemble` $\in \{1,5,10\}$ của Mạnh.* |
+| **DepthFM**<br>*(Flow Matching)* | • Quỹ đạo thẳng (ODE) giúp đạt chất lượng gần Diffusion nhiều bước chỉ trong **2–4 bước** → cân bằng tốc độ – độ chính xác cho ước lượng độ sâu. | • Chất lượng nhạy với bộ giải ODE và số bước lấy mẫu; chỉ dự đoán độ sâu tương đối (*affine-invariant*). | *Cơ sở lý thuyết (Gui et al., AAAI 2025) + đang kiểm chứng bằng Ablation `1-step` vs `2/4/10-step` của Quang.* |
+
+---
+
+### SLIDE 4: LÝ DO CHỌN BỘ DỮ LIỆU — SỰ KHÁC BIỆT CỐT LÕI GIỮA CÁC TẬP
+*(Giải quyết góp ý `[x] lý do chọn bộ dữ liệu (khác gì nhau ?)` — dùng 100% số liệu thực đo trên `2,101` ảnh của dự án)*
+
+| Tiêu chí so sánh | **NYU Depth v2** *(Trong nhà)* | **KITTI Eigen Test** *(Ngoài trời)* | **`real_photos/`** *(Ảnh tự chụp)* |
+| :--- | :--- | :--- | :--- |
+| **Cảm biến & Vật lý đo** | Microsoft **Kinect v1** (ánh sáng cấu trúc hồng ngoại) | **Velodyne HDL-64E LiDAR** 64 tia laser + camera stereo | Camera điện thoại thông thường |
+| **Quy mô & Chia tập** | `1,449` cặp: **`715` train / `80` val nội bộ / `654` test** (`Eigen Split`, + `100` ảnh Ablation cố định `seed=42`) | **`652` cặp test chuẩn học thuật** (trích từ gói đánh giá Marigold/ETH thay vì bộ thô 190 GB) | **`10–15` ảnh** tự thu thập (trong nhà, ngoài trời, gương/kính, thiếu sáng) |
+| **Mật độ nhãn độ sâu** | **Dày đặc `100.00%`** (đã nội suy lấp kín lỗ Kinect) | **Rất thưa:** chỉ **`15.28%`** toàn ảnh có điểm LiDAR (**`84.72%` pixel = `0` khuyết**, đặc biệt bầu trời) | Không có nhãn GT (đánh giá định tính & Demo 3D) |
+| **Dải khoảng cách thực đo** | **`0.71 – 9.99 m`**<br>Mean: **`2.74 m`** \| `p95`: **`4.41 m`** | **`2.01 – 80.00 m`** *(xa gấp `8×`)*<br>Mean: **`15.67 m`** *(gấp `5.7×`)* \| `p95`: **`39.62 m`** *(gấp `9.0×`)* | Đa dạng khoảng cách & ánh sáng thực tế |
+| **Hình học khung hình** | Cố định `480 × 640` (tỷ lệ **`1.33:1`**) | 5 biến thể hiệu chỉnh quanh `375 × 1242` (tỷ lệ siêu rộng **`3.31:1`**) | Tỷ lệ dọc/ngang tự nhiên |
+| **Vai trò trong đề tài** | Huấn luyện có giám sát Pix2Pix + đánh giá độ chính xác **in-domain** trong nhà | Thử thách **zero-shot cross-domain** ngoài trời (KS-test xác nhận `8/8` đặc trưng RGB dịch chuyển mạnh) | Kiểm chứng độ bền **in-the-wild** (gương, kính, thiếu sáng) & Demo 3D |
+
+---
+
+### SLIDE 5: CÔNG CỤ TRIỂN KHAI & CHUẨN ĐÁNH GIÁ CÔNG BẰNG
+*(Giải quyết góp ý `[x] công cụ` & mở đầu `[x] chỉ số đánh giá ?`)*
+
+#### 1. Hệ sinh thái Công cụ — Lý do lựa chọn cụ thể
+| Nhóm công cụ | Vai trò cụ thể trong dự án | Vì sao lựa chọn? |
+| :--- | :--- | :--- |
+| **PyTorch + AMP FP16** | Cài đặt & huấn luyện từ đầu Pix2Pix; chạy suy luận toàn bộ 5 mô hình | Linh hoạt tự xây kiến trúc U-Net/PatchGAN, hỗ trợ FP16 giảm VRAM và tăng tốc ~2× |
+| **HF `diffusers` & `transformers`** | Nạp checkpoint chính thức **Marigold**, **Lotus**, **Depth Anything V2** | Chuẩn hóa pipeline suy luận, tránh sai lệch trọng số so với paper gốc |
+| **`h5py`, `OpenCV`, `NumPy`, `SciPy`** | Sửa xoay trục HDF5 NYU, đọc PNG 16-bit KITTI, cửa sổ trượt cosine, kiểm định KS-test | Xử lý chính xác dữ liệu khoa học (`float32`, `uint16`), không nén mất dữ liệu |
+| **Colab Pro (`NVIDIA L4`) + `google-colab-cli`** | Huấn luyện 3 cấu hình Pix2Pix & chạy benchmark GPU tập trung | Tự động đẩy source, chạy & tắt VM tiết kiệm chi phí (3 run Pix2Pix hết `5.63` CU) |
+| **GitHub, `Hydra`, `Pytest`, CI/Docker/CML, `ONNX`, `Gradio+Plotly`** | Quản lý cấu hình ablation, kiểm thử tự động (`17/17`), tối ưu suy luận & dựng Demo 3D | Đảm bảo cả 4 thành viên làm việc độc lập nhưng **tái lập 100%** và chấm chung 1 chuẩn |
+
+#### 2. Tại sao bắt buộc dùng `Eigen/Garg Crop` & căn chỉnh `Scale/Shift`?
+- **Eigen Crop (NYU `[45:471, 41:601]`):** Bỏ viền ngoài nơi cảm biến RGB và hồng ngoại Kinect bị lệch góc nhìn (nhãn nội suy nhiễu).
+- **Garg Crop (KITTI `[0.4081H:0.9919H, 0.0359W:0.9641W]`):** Bỏ ~40% vùng bầu trời phía trên không có tia LiDAR, tập trung vào mặt đường & vật cản (mật độ LiDAR tăng `15.3% → 26.8%`).
+- **Căn chỉnh `Scale/Shift` ($s \cdot \hat{y} + t$ với $s > 0$):** Các mô hình tạo sinh tiền huấn luyện chỉ xuất độ sâu tương đối (`depth` hoặc `disparity` $1/d$) không có đơn vị mét → bình phương tối thiểu đưa mọi mô hình về cùng hệ mét (ràng buộc $s > 0$ để không lật gần–xa). Riêng Pix2Pix chấm cả `direct` (mét thật) và `aligned` (so ngang hàng).
+
+---
+
+### SLIDE 6: Ý NGHĨA & LÝ DO DÙNG ĐỒNG THỜI CÁC CHỈ SỐ ĐÁNH GIÁ
+*(Giải quyết triệt để góp ý `[x] chỉ số đánh giá ?`)*
+
+Mỗi thang đo bắt một loại lỗi khác nhau — dùng đơn lẻ sẽ gây đánh giá phiến diện:
+
+| Thang đo | Công thức / Bản chất | Lý do bắt buộc sử dụng trong bài toán ước lượng độ sâu |
+| :--- | :--- | :--- |
+| **`AbsRel`** ↓ | $\frac{1}{N}\sum \frac{\|d_i - \hat{d}_i\|}{d_i}$ | **Công bằng theo khoảng cách & không phụ thuộc đơn vị:** Sai `0.5 m` ở khoảng cách `1 m` là lỗi nặng (`50%`), nhưng ở `50 m` chỉ là `1%`. Cho phép so sánh công bằng giữa NYU và KITTI. |
+| **`RMSE`** ↓ *(mét)* | $\sqrt{\frac{1}{N}\sum (d_i - \hat{d}_i)^2}$ | **Phạt rất nặng các lỗi ngoại lai lớn (*outliers*):** Nhờ bình phương sai số, phát hiện ngay các mô hình bị vọt sai ở khoảng cách xa *(VD thực tế của nhóm: `Lotus-G` thắng `AbsRel` nhưng `Lotus-D` thắng đậm `RMSE` `3.075 m` vs `4.006 m` trên KITTI)*. |
+| **$\delta_1, \delta_2, \delta_3$** ↑ | % pixel có $\max\!\left(\frac{\hat{d}_i}{d_i}, \frac{d_i}{\hat{d}_i}\right) < 1.25^k$ | **Tránh bị vài % pixel lỗi nặng kéo lệch như trung bình:** Đo trực tiếp % diện tích ảnh "đạt chuẩn" ở 3 mức — **$\delta_1$** (<25%, ngưỡng chặt thực dụng), **$\delta_2$** (<56%, cấu trúc tổng thể), **$\delta_3$** (<95%, bắt lỗi sụp đổ nghiêm trọng). |
+| **Latency & VRAM** | ms/ảnh (FPS) & Peak VRAM (GB) | Phản ánh đúng trọng tâm đánh đổi **Chất lượng – Tốc độ – Tài nguyên (Pareto)** giữa 4 cơ chế tạo sinh *(sẽ đo chuẩn hóa cùng 1 GPU ở bước sau)*. |
+| **Định tính & 3D Point Cloud** | Lưới colormap `Inferno` (2–98%) + chiếu ngược $(X, Y, Z)$ | Bản đồ 2D nhìn mượt vẫn có thể bị cong tường hoặc kéo vệt biên (*flying pixels*) — xoay khối 3D giúp kiểm chứng hình học trung thực nhất. |
+
+---
+
+### SLIDE 7: PHÂN CÔNG CHI TIẾT CÔNG VIỆC TỪNG THÀNH VIÊN & TIẾN ĐỘ *(TRỌNG TÂM)*
+*(Thay thế Slide 22 cũ bị gộp chung — làm rõ từng đầu mối, sản phẩm bàn giao và trạng thái)*
 
 | Thành viên (MSSV) | Mô hình phụ trách | Nhiệm vụ kỹ thuật riêng phụ trách | Sản phẩm bàn giao (Deliverables) | Trạng thái |
 | :--- | :--- | :--- | :--- | :---: |
-| **Hoàng Trần Minh Đức**<br>*(20250792E)* | **Pix2Pix**<br>*(Conditional GAN)* | • Xây dựng pipeline tiền xử lý & khóa dữ liệu chung NYU v2 + KITTI<br>• Xây dựng script chấm điểm thống nhất (`eval/evaluate.py`)<br>• Thiết lập Repo chung, CI/CD, Docker, FastAPI/ONNX & Drift Monitor<br>• Xây dựng Demo Gradio + 3D Point Cloud (`demo/app.py`) | • Dữ liệu sạch + file splits cố định<br>• `evaluate.py` đã kiểm thử<br>• 3 checkpoint Pix2Pix + bảng Ablation + preds<br>• App Demo 3D (giai đoạn tiếp theo) | **~85%**<br>*(Xong Data, Eval, Pix2Pix Full + Ablation; còn Demo 3D)* |
-| **Phạm Đức Mạnh**<br>*(20225361)* | **Marigold**<br>*(Multi-step Diffusion)* | • Chạy benchmark Marigold (`steps=10, ens=5`) trên NYU & KITTI<br>• Thực nghiệm Ablation `steps` $\in \{1,4,10,50\}$ và `ensemble` $\in \{1,5,10\}$ trên `nyu_ablation_100.txt`<br>• Thu thập & chuẩn hóa bộ ảnh thực tế `real_photos/`<br>• Vẽ biểu đồ đánh đổi Pareto (Latency vs $\delta_1$/AbsRel) | • `preds/marigold_*` (`.npy` + `perf.json`)<br>• Dữ liệu Ablation Marigold<br>• Bộ ảnh `real_photos/` & biểu đồ Pareto | *[Điền % thực tế trước giờ báo cáo]* |
-| **Nguyễn Đức Quang**<br>*(20250756E)* | **DepthFM**<br>*(Flow Matching)* | • Chạy benchmark DepthFM (`steps=2/4, ens=4`) trên NYU & KITTI<br>• Thực nghiệm Ablation 1-step vs multi-step & ensemble trên `nyu_ablation_100.txt`<br>• Đo chuẩn hóa `Latency / VRAM / FPS` các mô hình trên cùng 1 loại GPU<br>• Viết `eval/visualize.py` dựng lưới định tính & zoom-in biên vật thể | • `preds/depthfm_*` (`.npy` + `perf.json`)<br>• Bảng hiệu năng chuẩn hóa cùng GPU<br>• Lưới trực quan & phân tích lỗi biên | *[Điền % thực tế trước giờ báo cáo]* |
-| **Phạm Đặng Mai Hương**<br>*(20251084E)* | **Lotus (G & D)**<br>*(1-step Diffusion)*<br>+ **Depth Anything V2**<br>*(Baseline)* | • Chạy benchmark **Lotus-G**, **Lotus-D** và baseline **Depth Anything V2** trên NYU, KITTI & `real_photos/`<br>• Thực nghiệm Ablation **Lotus-G (`ens=1, 5`) vs Lotus-D**<br>• Tổng hợp bảng định lượng toàn nhóm & cập nhật hoàn thiện Slide HUST | • `preds/lotus_*` & `preds/da_v2` (`.npy` + `perf.json`)<br>• Dữ liệu Ablation Lotus-G vs Lotus-D<br>• Bộ Slide báo cáo cuối kỳ hoàn chỉnh | *[Điền % thực tế trước giờ báo cáo]* |
-
-> **Speaker Note (Slide 3):** Nhấn mạnh nhóm đã tách rạch ròi 4 đầu mối cả về mô hình lẫn hạ tầng chung (Đức lo dữ liệu + chấm điểm + Pix2Pix + Demo; Mạnh lo Marigold + ảnh thật + biểu đồ Pareto; Quang lo DepthFM + đo hiệu năng chuẩn GPU + trực quan hóa; Hương lo Lotus + baseline DA-V2 + tổng hợp báo cáo).
+| **Hoàng Trần Minh Đức**<br>*(20250792E)* | **Pix2Pix**<br>*(Conditional GAN)* | • Pipeline tiền xử lý & khóa dữ liệu chung NYU v2 + KITTI<br>• Script chấm điểm thống nhất (`eval/evaluate.py`)<br>• Hạ tầng Repo, CI/CD, Docker, FastAPI/ONNX & Drift Monitor<br>• Demo Gradio + 3D Point Cloud (`demo/app.py`) | • Dữ liệu sạch + splits cố định<br>• `evaluate.py` đã kiểm thử<br>• 3 checkpoint Pix2Pix + Ablation + preds<br>• App Demo 3D (giai đoạn tiếp theo) | **~85%**<br>*(Xong Data, Eval, Pix2Pix Full + Ablation, MLOps; còn Demo 3D)* |
+| **Phạm Đặng Mai Hương**<br>*(20251084E)* | **Lotus (`G` & `D`)**<br>*(1-step Diffusion)*<br>+ **Depth Anything V2**<br>*(Baseline)* | • Chạy benchmark **Lotus-G**, **Lotus-D** và baseline **Depth Anything V2-Base** trên toàn bộ NYU (`654`) & KITTI (`652`)<br>• Ablation **Lotus-G (`ens=1, 5`) vs Lotus-D** trên `nyu_ablation_100.txt`<br>• Tổng hợp bảng định lượng & hoàn thiện Slide HUST | • `final_benchmark_summary_2.csv` (đủ NYU `654` & KITTI `652` cho cả 3 model)<br>• Dữ liệu Ablation Lotus-G vs Lotus-D<br>• Bộ Slide báo cáo cuối kỳ | **~80%**<br>*(Xong 100% benchmark độ chính xác NYU & KITTI cho 3 model; còn Ablation ens=5 & Slide cuối)* |
+| **Phạm Đức Mạnh**<br>*(20225361)* | **Marigold**<br>*(Multi-step Diffusion)* | • Chạy benchmark Marigold (`steps=10, ens=5`) trên NYU & KITTI<br>• Ablation `steps` $\in \{1,4,10,50\}$ & `ensemble` $\in \{1,5,10\}$ trên `nyu_ablation_100.txt`<br>• Thu thập bộ ảnh thực tế `real_photos/` & vẽ biểu đồ Pareto | • `preds/marigold_*` (`.npy` + `perf.json`)<br>• Dữ liệu Ablation Marigold<br>• Bộ ảnh `real_photos/` & biểu đồ Pareto | *[Điền % thực tế trước giờ báo cáo]* |
+| **Nguyễn Đức Quang**<br>*(20250756E)* | **DepthFM**<br>*(Flow Matching)* | • Chạy benchmark DepthFM (`steps=2/4, ens=4`) trên NYU & KITTI<br>• Ablation 1-step vs multi-step & ensemble trên `nyu_ablation_100.txt`<br>• Đo chuẩn hóa `FPS / Latency / VRAM` trên cùng 1 GPU<br>• Viết `eval/visualize.py` dựng lưới định tính & phân tích biên | • `preds/depthfm_*` (`.npy` + `perf.json`)<br>• Bảng hiệu năng chuẩn cùng GPU<br>• Lưới trực quan & zoom-in biên vật thể | *[Điền % thực tế trước giờ báo cáo]* |
 
 ---
 
-### SLIDE 4: TỔNG QUAN TIẾN ĐỘ ĐÃ HOÀN THÀNH ĐẾN HIỆN TẠI (MILESTONE DASHBOARD)
-- **Đã hoàn thành 100% (Sẵn sàng dùng chung cho cả nhóm):**
-  - ✅ **Khóa bộ dữ liệu chuẩn:** NYU Depth v2 (`715` train / `80` val / `654` test) & KITTI Eigen Test (`652` ảnh) + các file danh sách cố định (`nyu_ablation_100.txt` với `seed=42`).
-  - ✅ **Data Contract & Hệ thống chấm điểm thống nhất (`eval/evaluate.py`):** Hỗ trợ đủ 3 không gian đầu ra (`depth`, `disparity`, `metric_depth`), tự căn chỉnh Scale/Shift và xuất CSV.
-  - ✅ **Hoàn tất trọn vẹn Phương án 1 — Pix2Pix (cGAN):** Huấn luyện 3 cấu hình trên GPU NVIDIA L4 (`cGAN+L1 256`, `L1-only 256`, `cGAN+L1 512`), xuất dự đoán đầy đủ trên NYU & KITTI, phân tích định lượng + định tính + cross-domain shift.
-  - ✅ **Hạ tầng mã nguồn chuẩn kỹ thuật:** GitHub repo có `Hydra configs`, `Pytest` (`17/17` tests pass, `74%` coverage), GitHub Actions (CI, Docker Build, CML tự xuất bảng kết quả), FastAPI + ONNX (`2.34×` speedup CPU).
-- **Đang thực hiện (Tiến độ 3 mô hình tiền huấn luyện):**
-  - 🔄 **Marigold (Mạnh), DepthFM (Quang), Lotus-G/D & DA-V2 (Hương):** *[Cập nhật nhanh trước buổi trình bày: đang dựng môi trường / đã chạy thử 5 ảnh mẫu / đã xong NYU test]*.
-- **Giai đoạn tiếp theo:** Gộp `preds/` toàn nhóm vào `evaluate.py` → Vẽ biểu đồ Pareto & lưới định tính → Hoàn thiện **Demo Gradio + 3D Point Cloud**.
+### SLIDE 8: KẾT QUẢ 1 — PIPELINE DỮ LIỆU & HỆ THỐNG ĐÁNH GIÁ CHUNG *(Đức — 20250792E)*
+- **Đã hoàn tất & kiểm chứng 100%:**
+  - Sửa lỗi xoay trục HDF5 `h5py` của NYU v2 (`(C,W,H) → (480,640,3)`), tách chặt nội bộ `715/80` (`seed=42`) chống rò rỉ tập `654` test.
+  - Chuẩn hóa `652` cặp KITTI `uint16` gốc (`/ 256.0`) và 5 biến thể kích thước bằng Garg Crop theo tỷ lệ; xử lý tỷ lệ siêu rộng `3.31:1` bằng **cửa sổ trượt ngang trộn mượt cosine** cho Pix2Pix.
+  - Hoàn thiện `eval/evaluate.py` hỗ trợ đủ 3 `output_space` (`depth`, `disparity`, `metric_depth`).
+- **Hình chèn vào slide:** [eval/results/data_sanity_check.png](../eval/results/data_sanity_check.png).
 
 ---
 
-### SLIDE 5: KẾT QUẢ 1 — PIPELINE DỮ LIỆU & HỆ THỐNG ĐÁNH GIÁ CHUNG
-- **Vấn đề kỹ thuật đã giải quyết triệt để:**
-  1. **Sửa lỗi xoay trục `h5py` của NYU Depth v2:** Chuyển vị `(C, W, H) → (480, 640, 3)` và `(W, H) → (480, 640)` — xác minh trực quan 100% đúng chiều.
-  2. **Chống rò rỉ dữ liệu test (Data Leakage):** Tách nội bộ `715` train / `80` val (`seed=42`) từ `795` Eigen train để chọn `best.pt`, giữ `654` ảnh NYU test sạch 100%.
-  3. **Xử lý KITTI LiDAR thưa (`78.7%` pixel = `0`) & khung hình siêu rộng (`1242×375`):** Chia đúng `uint16 / 256.0`, áp dụng Garg Crop; với Pix2Pix dùng **cửa sổ trượt ngang trộn mượt cosine** để không làm méo ảnh.
-  4. **Data Contract thống nhất (`preds/<config>/`):** Mọi thành viên chỉ cần xuất `<id>.npy` (`float32`, đúng kích thước gốc $H \times W$) + `perf.json` → chạy chung 1 lệnh `eval/evaluate.py`.
-- **Hình chèn vào slide:** [eval/results/data_sanity_check.png](../eval/results/data_sanity_check.png) *(chứng minh ảnh NYU đứng thẳng khớp depth và KITTI LiDAR đúng chuẩn)*.
+### SLIDE 9: KẾT QUẢ 2 — HUẤN LUYỆN & ABLATION PIX2PIX *(Đức — 20250792E)*
+- **3 cấu hình huấn luyện hoàn chỉnh trên GPU NVIDIA L4 (`AMP FP16`, `seed=42`):**
+  - `pix2pix_nyu_256` (`cGAN+L1`, `54.41M + 2.77M`, 200 ep, `18.1 phút`, best val epoch **170**)
+  - `pix2pix_nyu_256_l1only` (`L1-only`, 200 ep, `17.6 phút`, best val sớm ở epoch **25**)
+  - `pix2pix_nyu_512` (`cGAN+L1`, `66.99M + 2.77M`, 150 ep, `41.1 phút`, best val epoch **105**)
 
----
+| Cấu hình Pix2Pix | NYU Test `direct`<br>(`AbsRel` / `RMSE` / $\delta_1$) | NYU Test `aligned`<br>(`AbsRel` / `RMSE` / $\delta_1$) | NYU Ablation 100 `aligned`<br>(`AbsRel` / $\delta_1$) | KITTI `aligned`<br>(`AbsRel` / `RMSE` / $\delta_1$) |
+| :--- | :---: | :---: | :---: | :---: |
+| **`pix2pix_nyu_256`** *(cGAN+L1)* | **`0.2846`** / **`0.923`** / **`52.3%`** | **`0.2120`** / **`0.660`** / **`68.7%`** | **`0.2031`** / **`69.6%`** | **`0.4418`** / **`9.144`** / **`35.2%`** |
+| `pix2pix_nyu_256_l1only` *(L1-only)* | `0.3033` / `0.975` / `48.9%` | `0.2140` / `0.664` / `67.6%` | `0.2091` / `67.9%` | `0.4419` / `9.233` / `34.8%` |
+| `pix2pix_nyu_512` *(cGAN+L1)* | `0.2878` / `0.949` / `50.2%` | `0.2159` / `0.673` / `68.2%` | `0.2098` / `68.7%` | `0.4682` / `9.444` / `32.3%` |
 
-### SLIDE 6: KẾT QUẢ 2 — TRIỂN KHAI & QUÁ TRÌNH HUẤN LUYỆN PIX2PIX (cGAN)
-- **Kiến trúc đã cài đặt từ đầu (`models/pix2pix/`):**
-  - **Generator:** U-Net (`256×256`: 8 tầng, `54.41M` tham số; `512×512`: 9 tầng, `66.99M` tham số), đầu ra `Tanh` chuẩn hóa dải Kinect `[0, 10 m]`.
-  - **Discriminator:** PatchGAN $70 \times 70$ (`2.77M` tham số), nhận ghép 4 kênh `(RGB, Depth)`.
-  - **Hàm mất mát:** $\mathcal{L}_G = \lambda_{\text{GAN}}\mathcal{L}_{\text{cGAN}} + 100\,\mathcal{L}_{L1}$, huấn luyện trên **Colab Pro GPU NVIDIA L4** (AMP FP16, Adam `lr=2e-4`, linear decay).
-- **3 cấu hình thực nghiệm đã huấn luyện hoàn chỉnh:**
-  - `pix2pix_nyu_256` (`cGAN+L1`, 200 ep — `18.1 phút`, best val epoch **170**)
-  - `pix2pix_nyu_256_l1only` (`L1-only`, 200 ep — `17.6 phút`, best val sớm ở epoch **25**)
-  - `pix2pix_nyu_512` (`cGAN+L1`, 150 ep — `41.1 phút`, best val epoch **105**)
-- **Phát hiện từ đường cong hội tụ:** Nhánh PatchGAN hoạt động như **bộ điều chuẩn cấu trúc**, giúp `cGAN+L1` tiếp tục cải thiện đến epoch 170 thay vì sớm quá khớp vào mảng mờ trung bình như `L1-only` (bão hòa từ epoch 25).
+- **Phát hiện chính:** Nhánh PatchGAN vừa làm sắc nét biên vừa đóng vai trò **điều chuẩn cấu trúc** (tránh bão hòa sớm ở epoch 25 như `L1-only`), còn `512×512` bị quá khớp nhẹ trên `715` ảnh train.
 - **Hình chèn vào slide:** [eval/results/pix2pix_training_curves.png](../eval/results/pix2pix_training_curves.png).
 
 ---
 
-### SLIDE 7: KẾT QUẢ 3 — BẢNG ĐỊNH LƯỢNG & ABLATION PIX2PIX (NYU & KITTI)
-*(Bảng số liệu thật trích trực tiếp từ `eval/results/pix2pix_all_ablation.csv`)*
-
-| Cấu hình | NYU Test `direct` (`AbsRel` / `RMSE` / `δ₁`) | NYU Test `aligned` (`AbsRel` / `RMSE` / `δ₁`) | NYU Ablation 100 `aligned` (`AbsRel` / `δ₁`) | KITTI `aligned` (`AbsRel` / `δ₁`) | Latency (L4) | Peak VRAM |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`pix2pix_nyu_256`** *(cGAN+L1)* | **`0.2846`** / **`0.923`** / **`0.523`** | **`0.2120`** / **`0.660`** / **`0.687`** | **`0.2031`** / **`0.696`** | **`0.4418`** / **`0.352`** | **`17.0 ms`** (~59 FPS) | `1,044 MB` |
-| `pix2pix_nyu_256_l1only` *(L1-only)* | `0.3033` / `0.975` / `0.489` | `0.2140` / `0.664` / `0.676` | `0.2091` / `0.679` | `0.4419` / `0.348` | `16.9 ms` (~59 FPS) | `1,023 MB` |
-| `pix2pix_nyu_512` *(cGAN+L1)* | `0.2878` / `0.949` / `0.502` | `0.2159` / `0.673` / `0.682` | `0.2098` / `0.687` | `0.4682` / `0.323` | `42.2 ms` (~24 FPS) | `1,490 MB` |
-
-- **3 điểm rút ra chính:**
-  1. **`cGAN + L1` vượt trội `L1-only`:** Giảm `6.2%` `AbsRel` direct, tăng `+3.4%` $\delta_1$, không tốn thêm latency khi suy luận.
-  2. **`256×256` là điểm tối ưu Pareto trên 715 ảnh train:** Tăng lên `512×512` chậm hơn **`2.5×`**, tốn **`+43%` VRAM** nhưng tổng quát hóa hơi kém hơn do giới hạn dữ liệu có giám sát.
-  3. **Điểm mạnh vượt trội của Pix2Pix:** Suy luận 1 bước siêu nhanh (**`17 ms` / ~59 FPS**, chỉ `~1 GB` VRAM).
-
----
-
-### SLIDE 8: KẾT QUẢ 4 — PHÂN TÍCH ĐỊNH TÍNH TRÊN NYU DEPTH V2
-- **Điểm nổi bật:**
-  - `L1-only` bị **nhòe biên nặng** (lưng ghế, khung cửa, giá sách hòa vào nền).
-  - `cGAN + L1 (256)` giữ được **biên vật thể sắc nét**, nhiều cảnh phòng chuẩn (`#00554`, `#00972`) đạt `AbsRel = 0.10–0.15` ngay cả ở chế độ `direct` không căn chỉnh.
-- **Lỗi điển hình quan sát được:**
-  - Nhiễu hạt nhẹ PatchGAN trên tường phẳng; khó khăn tại bề mặt kính/cửa sổ ngược sáng (`#00188`) và bề mặt tối phản xạ.
+### SLIDE 10: KẾT QUẢ 3 — PHÂN TÍCH ĐỊNH TÍNH PIX2PIX TRÊN NYU DEPTH V2 *(Đức — 20250792E)*
+- `L1-only` nhòe biên nặng ở lưng ghế, khung cửa, giá sách; `cGAN + L1 (256)` giữ đường biên sắc nét, đạt `direct AbsRel = 0.10–0.15` ở các cảnh phòng chuẩn (`#00554`, `#00972`).
+- Lỗi điển hình: nhiễu hạt PatchGAN nhẹ trên tường phẳng, khó khăn ở cửa sổ ngược sáng (`#00188`) và bề mặt tối phản xạ.
 - **Hình chèn vào slide:** [eval/results/pix2pix_qualitative_comparison.png](../eval/results/pix2pix_qualitative_comparison.png).
 
 ---
 
-### SLIDE 9: KẾT QUẢ 5 — PHÂN TÍCH CROSS-DOMAIN SHIFT (NYU → KITTI)
-- **Hiện tượng:** Chuyển từ phòng kín NYU (`[0, 10 m]`) sang đường phố KITTI (`[0, 80 m]`) khiến `AbsRel` tăng lên `0.8046` (`direct`) và `0.4418` (`aligned`).
-- **Bằng chứng định lượng (Kiểm định Kolmogorov–Smirnov 2 mẫu trên 200/200 ảnh):**
-  - **11/11 đặc trưng dịch chuyển mạnh ($p < 0.002$):** tỷ lệ khung hình (`1.333 → 3.311`, `KS=1.00`), mật độ biên tăng `+59%` (`KS=0.65`), độ bão hòa màu giảm mạnh (`KS=0.68`).
-  - **Sụp đổ phân phối dự đoán:** Dù cảnh ngoài trời sâu tới `80 m`, trung bình dự đoán của Pix2Pix bị kẹt quanh **`2.58 m ± 0.24 m`** (`p95 = 3.91 m`) và nhận nhầm bầu trời sáng thành trần nhà gần.
-  - → **Ý nghĩa cho toàn bài:** Đây là lý do cần đối chiếu với các mô hình tạo sinh tiền huấn luyện (*Marigold, DepthFM, Lotus*) ở giai đoạn kế tiếp!
-- **Hình chèn vào slide:** [eval/results/pix2pix_kitti_cross_domain.png](../eval/results/pix2pix_kitti_cross_domain.png) *(kèm nhỏ biểu đồ [drift_pix2pix_nyu_test_vs_pix2pix_kitti_test.png](../monitoring/reports/drift_pix2pix_nyu_test_vs_pix2pix_kitti_test.png))*.
+### SLIDE 11: KẾT QUẢ 4 — PHÂN TÍCH CROSS-DOMAIN SHIFT (NYU → KITTI) *(Đức — 20250792E)*
+- Khi chuyển sang KITTI (`2–80 m`), `Pix2Pix 256` tăng sai số mạnh (`direct AbsRel = 0.8046`, `aligned = 0.4418`, $\delta_1 = 35.2\%$).
+- **Kiểm định KS-test 2 mẫu (`200/200` ảnh):** **`11/11` đặc trưng dịch chuyển mạnh ($p < 0.002$)** (`aspect_ratio KS=1.00`, `edge_density` tăng `+59%`); trung bình độ sâu dự đoán bị kẹt quanh **`2.58 m ± 0.24 m`** (`p95 = 3.91 m`) và nhận nhầm bầu trời sáng thành trần nhà gần.
+- **Hình chèn vào slide:** [eval/results/pix2pix_kitti_cross_domain.png](../eval/results/pix2pix_kitti_cross_domain.png) *(kèm nhỏ [drift_pix2pix_nyu_test_vs_pix2pix_kitti_test.png](../monitoring/reports/drift_pix2pix_nyu_test_vs_pix2pix_kitti_test.png))*.
 
 ---
 
-### SLIDE 10: HẠ TẦNG KỸ THUẬT & ĐẢM BẢO TÁI LẬP (ĐIỂM CỘNG KỸ THUẬT)
-- **Mã nguồn chuẩn hóa trên GitHub:** `minhducht239/depth_estimation_project`
-  - **Quản lý cấu hình:** `Hydra` YAML (`experiment=cgan_l1 | l1_only | cgan_l1_512`) + `DVC` pipeline (`dvc.yaml`).
-  - **Kiểm thử & CI/CD xanh 100%:** `17/17` unit tests (`pytest`, `74%` coverage), `ruff`, `pre-commit`, GitHub Actions (**CI**, **Auto Docker Build**, **CML** tự sinh bảng báo cáo kết quả).
-  - **Sẵn sàng triển khai:** FastAPI `/predict` + xuất **ONNX Runtime** tăng tốc **`2.34×`** trên CPU (`232.9 ms → 99.6 ms`, sai lệch `< 0.000002 m`).
+### SLIDE 12: KẾT QUẢ 5 — LOTUS (`G` & `D`), BASELINE DA-V2 & ĐỐI CHIẾU TỔNG HỢP *(Hương — 20251084E & Đức — 20250792E)*
+*(Trích từ [final_benchmark_summary_2.csv](../final_benchmark_summary_2.csv) & [pix2pix_all_ablation.csv](../eval/results/pix2pix_all_ablation.csv) — chế độ `aligned`; phần FPS/VRAM sẽ chuẩn hóa cùng GPU ở giai đoạn sau)*
+
+| Mô hình (Phụ trách) | Cơ chế / Không gian | **NYU Test (`654`)**<br>`AbsRel` ↓ / `RMSE` ↓ / $\delta_1$ ↑ / $\delta_3$ ↑ | **KITTI Test (`652`)**<br>`AbsRel` ↓ / `RMSE` ↓ / $\delta_1$ ↑ / $\delta_3$ ↑ | Độ giảm $\delta_1$<br>*(NYU → KITTI)* |
+| :--- | :--- | :---: | :---: | :---: |
+| **Depth-Anything-V2-Base** *(Hương)* | Baseline Discriminative (`disparity`) | **`0.0576`** / `0.286` / **`95.89%`** / `99.61%` | **`0.0847`** / `3.605` / **`93.46%`** / **`99.69%`** | `-2.43%` |
+| **Lotus-G** *(Hương)* | 1-step Diffusion sinh (`disparity`) | `0.0641` / `0.311` / `94.99%` / `99.58%` | `0.0851` / `4.006` / `92.24%` / `99.64%` | `-2.75%` |
+| **Lotus-D** *(Hương)* | 1-step Diffusion hồi quy (`depth`) | `0.0654` / **`0.271`** / `94.82%` / **`99.65%`** | `0.0933` / **`3.075`** / `92.81%` / `99.66%` | **`-2.01%`** |
+| **Pix2Pix 256** *(Đức)* | cGAN supervised (`metric_depth`) | `0.2120` / `0.660` / `68.72%` / `96.91%` | `0.4418` / `9.144` / `35.18%` / `83.90%` | `-33.54%` |
+
+- **3 kết luận nổi bật đã được chứng minh bằng số liệu thật:**
+  1. **Sức mạnh của tiền huấn luyện (Stable Diffusion prior):** `Lotus` giảm `AbsRel` gấp **`3.3×`** trên NYU và **`5.2×`** trên KITTI zero-shot (`+57.6%` $\delta_1$) so với `Pix2Pix`.
+  2. **`Lotus-G` vs `Lotus-D`:** `Lotus-G` bám sát `DA-V2` về `AbsRel` (`0.0851` vs `0.0847` KITTI), còn **`Lotus-D` dẫn đầu tuyệt đối về `RMSE`** trên cả 2 tập (`0.271 m` NYU; `3.075 m` KITTI) và bền nhất khi chuyển miền (`-2.01%`).
+  3. **Kiểm chứng thực tế vai trò của `output_space`:** Khi sửa `DA-V2-Base` từ `depth` về đúng `disparity`, `AbsRel` KITTI giảm từ `0.3101 → 0.0847` ($\delta_1$: `45.5% → 93.5%`), chứng minh vai trò thiết yếu của giao thức căn chỉnh chuẩn.
 
 ---
 
-### SLIDE 11: KẾ HOẠCH HOÀN THIỆN GIAI ĐOẠN CUỐI
-- **Tuần tới / Giai đoạn hoàn thiện:**
-  1. **Mạnh, Quang, Hương:** Hoàn tất xuất `preds/` (`.npy` + `perf.json`) cho **Marigold**, **DepthFM**, **Lotus-G/D** và **Depth Anything V2** trên NYU (`654`), `nyu_ablation_100`, KITTI (`652`) và `real_photos/`.
-  2. **Quang & Mạnh:** Chạy chung `eval/evaluate.py` gom bảng tổng hợp 5 mô hình, đo chuẩn hóa Latency/VRAM cùng GPU, vẽ **biểu đồ Pareto** & **lưới so sánh định tính**.
-  3. **Đức:** Xây dựng ứng dụng **Demo Gradio + 3D Point Cloud (`demo/app.py`)** + quay video dự phòng.
-  4. **Hương & Cả nhóm:** Cập nhật đầy đủ số liệu/hình ảnh vào Slide cuối kỳ, sửa toàn bộ lỗi slide buổi đầu (Slide 4 vs 6, hình Lotus Slide 9, typo `"depth math"` Slide 13, KITTI 652 Slide 18, bảng phân công Slide 22) và tổng duyệt thuyết trình.
+### SLIDE 13: HẠ TẦNG KỸ THUẬT & ĐẢM BẢO TÁI LẬP *(Đức — 20250792E)*
+- **GitHub Repo chuẩn hóa:** `minhducht239/depth_estimation_project`
+  - **Cấu hình & Pipeline:** `Hydra` YAML (`experiment=cgan_l1 | l1_only | cgan_l1_512`) + `DVC` DAG (`dvc.yaml`).
+  - **Kiểm thử & CI/CD xanh 100%:** `17/17` unit tests (`pytest`, `74%` coverage), `ruff`, `pre-commit`, GitHub Actions (**CI**, **Auto Docker Build**, **CML** tự xuất bảng kết quả).
+  - **Triển khai & Tối ưu:** FastAPI `/predict` + xuất **ONNX Runtime** tăng tốc **`2.34×`** trên CPU (`232.9 ms → 99.6 ms`, sai lệch `< 0.000002 m`).
 
 ---
 
-## CHECKLIST NHANH TRƯỚC KHI LÊN TRÌNH BÀY (GỬI 3 BẠN CÙNG NHÓM)
-- [ ] **Mạnh:** Điền nhanh tiến độ hiện tại của Marigold (đã xong môi trường / chạy thử 5 ảnh / đã chạy bao nhiêu % NYU?) + đã chụp xong `real_photos/` chưa.
-- [ ] **Quang:** Điền nhanh tiến độ DepthFM (đã dựng env riêng chưa, đã chạy thử mấy ảnh NYU/KITTI?).
-- [ ] **Hương:** Điền nhanh tiến độ Lotus-G/D & Depth Anything V2 + kiểm tra sửa 5 lỗi slide cũ trên PowerPoint HUST.
+### SLIDE 14: KẾ HOẠCH HOÀN THIỆN GIAI ĐOẠN CUỐI
+1. **Mạnh (`20225361`) & Quang (`20250756E`):** Hoàn tất benchmark & ablation trên NYU (`654`), `nyu_ablation_100` và KITTI (`652`) cho **Marigold** và **DepthFM** + thu thập `real_photos/`.
+2. **Hương (`20251084E`):** Chạy bổ sung Ablation **Lotus-G (`ens=5`) vs `ens=1` vs Lotus-D** trên `nyu_ablation_100.txt`, ghi rõ phiên bản checkpoint (`v1`/`v2`), và hoàn thiện bộ Slide cuối kỳ (sửa các lỗi nhỏ bản cũ như typo `"depth math"` Slide 13, sơ đồ Lotus Slide 9, bỏ tham khảo thừa `GeoWizard/DA-2K` Slide 24).
+3. **Quang & Cả nhóm:** Chuẩn hóa đo **`FPS / Latency / Peak VRAM`** độc lập cho toàn bộ 5 mô hình trên **cùng 1 loại GPU** → vẽ biểu đồ Pareto & lưới so sánh định tính (`eval/visualize.py`).
+4. **Đức (`20250792E`):** Xây dựng **Demo Gradio + 3D Point Cloud (`demo/app.py`)** + quay video dự phòng 30–60 giây.
+
+---
+
+## CHECKLIST NHANH TRƯỚC KHI LÊN TRÌNH BÀY
+- [x] Đã xử lý đầy đủ **6/6 góp ý từ báo cáo trước** (2 mô hình Diffusion, mạnh–yếu sát bài toán, chứng minh bằng số liệu thật, so sánh 3 bộ dữ liệu, vai trò công cụ, giải thích chi tiết thang đo).
+- [x] **Đức (`20250792E`):** Xong Data, `evaluate.py`, Pix2Pix (chính + 2 ablation), MLOps & 4 hình biểu đồ.
+- [x] **Hương (`20251084E`):** Xong benchmark độ chính xác đầy đủ NYU `654` & KITTI `652` cho **Lotus-G**, **Lotus-D** & **Depth Anything V2-Base** (`final_benchmark_summary_2.csv`).
+- [ ] **Mạnh (`20225361`):** Điền nhanh % tiến độ Marigold + bộ ảnh `real_photos/` vào Slide 7.
+- [ ] **Quang (`20250756E`):** Điền nhanh % tiến độ DepthFM vào Slide 7.
 - [ ] **Chèn 4 hình đã tạo sẵn trong repo vào slide:**
-  1. `eval/results/data_sanity_check.png` → Slide 5
-  2. `eval/results/pix2pix_training_curves.png` → Slide 6
-  3. `eval/results/pix2pix_qualitative_comparison.png` → Slide 8
-  4. `eval/results/pix2pix_kitti_cross_domain.png` → Slide 9
+  1. `eval/results/data_sanity_check.png` → Slide 8
+  2. `eval/results/pix2pix_training_curves.png` → Slide 9
+  3. `eval/results/pix2pix_qualitative_comparison.png` → Slide 10
+  4. `eval/results/pix2pix_kitti_cross_domain.png` → Slide 11
