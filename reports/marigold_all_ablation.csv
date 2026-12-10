@@ -1,6 +1,6 @@
 config_tag,model_name,split,output_space,eval_mode,n_eval,abs_rel,rmse,delta1,delta2,delta3,latency_sec,peak_vram_mb,gpu_name
 marigold_s10_e5,marigold_v1_0,nyu_test,depth,aligned,654,0.06959,0.28285,0.93955,0.98541,0.99629,12.05485,3519.07,Tesla T4
-marigold_s10_e5,marigold_v1_0,kitti_test,depth,aligned,1000,0.10437,3.29503,0.8957,0.98121,0.99432,6.1677,2888.91,Tesla T4
+marigold_s10_e5,marigold_v1_0, kitti_test, depth,aligned, 652,  0.11363, 3.67285, 0.87137, 0.9748, 0.99148, 6.09206, 5496.54, Tesla T4
 marigold_s1_e1,marigold_v1_0,nyu_ablation_100,depth,aligned,100,0.34484,0.93535,0.47241,0.78405,0.91339,0.75583,3515.49,Tesla T4
 marigold_s4_e1,marigold_v1_0,nyu_ablation_100,depth,aligned,100,0.07773,0.29862,0.91793,0.98212,0.99486,1.21064,3515.49,Tesla T4
 marigold_s10_e1,marigold_v1_0,nyu_ablation_100,depth,aligned,100,0.07304,0.28641,0.9245,0.98563,0.99667,2.14455,3515.49,Tesla T4
