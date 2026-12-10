@@ -2,7 +2,7 @@
 
 **Đề tài:** Ước lượng ảnh độ sâu từ ảnh màu RGB bằng mô hình tạo sinh
 **Đơn vị:** Nhóm 2 — Đại học Bách khoa Hà Nội (HUST)
-**Cấu trúc khớp 100% với [Bao_cao_Tien_do_Nhom_2_HUST.pptx](Bao_cao_Tien_do_Nhom_2_HUST.pptx):** **16 slides chính (~10 phút) + 2 Backup Slides Phụ lục Q&A (`A1`–`A2`) = 18 slides** *(thuần khoa học/thực nghiệm mô hình, không đưa các yếu tố MLOps vào bộ slide trình bày).*
+**Cấu trúc khớp 100% với [Bao_cao_Tien_do_Nhom_2_HUST.pptx](Bao_cao_Tien_do_Nhom_2_HUST.pptx):** **17 slides chính (~10 phút, gồm Tài liệu tham khảo) + 2 Backup Slides Phụ lục Q&A (`A1`–`A2`) = 19 slides** *(thuần khoa học/thực nghiệm mô hình, không đưa các yếu tố MLOps vào bộ slide trình bày).*
 
 ---
 
@@ -19,7 +19,7 @@
 
 ---
 
-## PHẦN CHÍNH: 16 SLIDES (THỜI LƯỢNG ~10 PHÚT)
+## PHẦN CHÍNH: 17 SLIDES (THỜI LƯỢNG ~10 PHÚT)
 
 - **Slide 1 — Trang bìa:** Đề tài, 4 thành viên Nhóm 2, link GitHub Repo.
 - **Slide 2 — Đặt vấn đề & Mục tiêu đề tài:** Bài toán RGB 2D → Depth 3D (*ill-posed*, mất $Z$, *scale ambiguity*), hướng sinh ảnh có điều kiện và 4 mục tiêu cốt lõi.
@@ -38,11 +38,12 @@
 - **Slide 13 — Cross-Domain Shift (NYU → KITTI) & KS-Test:** Hình `pix2pix_kitti_cross_domain.png` + biểu đồ kiểm định thống kê KS-test + 3 hộp KPI (`11/11 drift, p < 0.002`, `kẹt 2.58 ± 0.24 m`, `δ₁: 68.7% → 35.2%`).
 - **Slide 14 — Benchmark DepthFM — Flow Matching:** Bảng gọn `depthfm.csv` (`NYU 654`: `0.0986 / 0.360 m / 90.14%`; `KITTI 652`: `0.1830 / 4.101 m / 69.81%`) + 3 thẻ phân tích & hướng tối ưu vòng Ablation.
 - **Slide 15 — Bảng đối chiếu tổng hợp toàn nhóm (NYU & KITTI):** Bảng gọn 6 mô hình (`DA-V2-Base`, `Lotus-G`, `Lotus-D`, `DepthFM`, `Pix2Pix 256`, `Marigold s10_e5 †`) với `AbsRel / RMSE / δ₁` và `Độ tụt δ₁`.
-- **Slide 16 — Thank You & Q&A:** Giao diện chuẩn HUST.
+- **Slide 16 — Tài liệu tham khảo:** Đúng 5 bài báo mô hình triển khai (`CVPR'17`, `CVPR'24`, `AAAI'25`, `ICLR'25`, `NeurIPS'24`) và 5 bài báo bộ dữ liệu/chuẩn đánh giá (`NYU v2`, `KITTI`, `Eigen`, `Garg`, `MiDaS`).
+- **Slide 17 — Thank You & Q&A:** Giao diện chuẩn HUST.
 
 ---
 
-## PHỤ LỤC Q&A (BACKUP SLIDES — SLIDE 17–18)
+## PHỤ LỤC Q&A (BACKUP SLIDES — SLIDE 18–19)
 
-- **Slide 17 (`Phụ lục A1`):** Bảng đầy đủ 5 chỉ số (`AbsRel, RMSE, δ₁, δ₂, δ₃`) của 6 mô hình + bảng thống kê phân bố thực đo `2,101` ảnh (`train_715`, `val_80`, `test_654`, `abl_100`, `kitti_652`).
-- **Slide 18 (`Phụ lục A2`):** Bảng 6 cấu hình Ablation Marigold (`s1_e1 → s10_e10` trên `nyu_ablation_100`, Tesla T4) chứng minh sụp đổ ở 1 bước (`47.24%`) và đánh đổi độ trễ (`23.27 s/ảnh`).
+- **Slide 18 (`Phụ lục A1`):** Bảng đầy đủ 5 chỉ số (`AbsRel, RMSE, δ₁, δ₂, δ₃`) của 6 mô hình + bảng thống kê phân bố thực đo `2,101` ảnh (`train_715`, `val_80`, `test_654`, `abl_100`, `kitti_652`).
+- **Slide 19 (`Phụ lục A2`):** Bảng 6 cấu hình Ablation Marigold (`s1_e1 → s10_e10` trên `nyu_ablation_100`, Tesla T4) chứng minh sụp đổ ở 1 bước (`47.24%`) và đánh đổi độ trễ (`23.27 s/ảnh`).
