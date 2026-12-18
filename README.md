@@ -40,7 +40,7 @@
 | **Bộ dữ liệu** | **NYU Depth v2** (`1,449` ảnh trong nhà, `0–10 m`) & **KITTI Eigen Test** (`652` ảnh ngoài trời, `0–80 m`) |
 | **Mô hình vận hành chính** | **Pix2Pix cGAN** (train từ đầu, 3 cấu hình Hydra, xuất ONNX Runtime CPU) + đối chứng **Marigold, DepthFM, Lotus-G/D, Depth Anything V2** |
 | **Ngăn xếp MLOps** | Hydra, DVC, W&B + TensorBoard, `torch.profiler`, Colab Pro CLI, Pre-commit/Ruff/Pytest, GitHub Actions CI + Auto-Docker + CML, Model Registry, FastAPI, ONNX Runtime, Docker Compose + Prometheus + Grafana, KS-Test Drift Monitor |
-| **Báo cáo chi tiết** | Môn MLOps: [reports/mlops/Nhom6_20250792E-20251084E-20250756E-20225361_BaoCao_MLOps.md](reports/mlops/Nhom6_20250792E-20251084E-20250756E-20225361_BaoCao_MLOps.md)<br/>Môn Tạo sinh ảnh: [reports/tao_sinh_anh/](reports/tao_sinh_anh/) |
+| **Báo cáo chi tiết** | [reports/mlops/Nhom6_20250792E-20251084E-20250756E-20225361_BaoCao_MLOps.md](reports/mlops/Nhom6_20250792E-20251084E-20250756E-20225361_BaoCao_MLOps.md)|
 
 ---
 
