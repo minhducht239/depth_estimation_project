@@ -52,16 +52,16 @@ Bài toán ước lượng độ sâu từ một ảnh RGB 2D (tái dựng chi�
 
 - **Khó tái lập thí nghiệm:** Khác biệt môi trường Python/PyTorch, siêu tham số nằm cứng trong code, khác cách chuẩn hóa `depth`/`disparity`.
 - **Phình kho Git:** Dữ liệu ảnh, checkpoint `.pt`/`.onnx` và biểu đồ nặng dễ lọt vào lịch sử Git.
-- **Chi phí GPU đám mây khó kiểm soát:** Đẩy mã thủ công và quên tắt phiên Colab Pro gây lãng phí Compute Units.
+- **Chi phí GPU đám mây khó kiểm soát:** Quên tắt phiên Colab Pro gây lãng phí Compute Units.
 - **Khoảng cách nghiên cứu – triển khai:** Container huấn luyện nặng CUDA không phù hợp chạy CPU; thiếu dependency ẩn chỉ bộc lộ khi chạy container thật.
-- **Sụp đổ chất lượng âm thầm (Silent Degradation):** Khi mô hình train trên NYU (`0–10 m`, khung `4:3`) gặp ảnh KITTI (`0–80 m`, khung `3.31:1`), API vẫn trả về HTTP `200 OK` nhưng dự đoán bị kẹt quanh `2.58 m` nếu thiếu tầng giám sát trôi phân phối.
+- **Silent Degradation:** Khi mô hình train trên NYU (`0–10 m`, khung `4:3`) gặp ảnh KITTI (`0–80 m`, khung `3.31:1`), API vẫn trả về HTTP `200 OK` nhưng dự đoán bị kẹt quanh `2.58 m` nếu thiếu tầng giám sát trôi phân phối.
 
 ### 2.2. Mục tiêu
 
-1. **Tái lập tuyệt đối:** Quản lý môi trường PEP 621, cấu hình phân cấp **Hydra** và đồ thị **DVC 5 giai đoạn** cố định `seed=42`.
-2. **Tối ưu chi phí huấn luyện đám mây (FinOps):** Tự động đóng gói mã `< 50 KB`, chạy trên NVIDIA L4 Colab Pro và giải phóng runtime ngay khi xong.
-3. **Chất lượng mã & CI/CD + CML khép kín:** Kiểm soát từ `pre-commit` cục bộ đến ma trận CI Python `3.10/3.12`, kiểm thử sống container Docker (`/health`) và tự động đăng bảng chỉ số lên Pull Request.
-4. **Triển khai nhẹ, tối ưu tốc độ & nạp nóng không downtime:** Tối ưu **ONNX Runtime CPU (`2.34×`)**, quản lý phiên bản **Champion–Challenger–Previous** và nạp lại mô hình nóng qua `POST /reload`.
+1. **Tái lập:** Quản lý môi trường PEP 621, cấu hình phân cấp **Hydra** và đồ thị **DVC 5 giai đoạn** cố định `seed=42`.
+2. **Tối ưu chi phí huấn luyện đám mây:** Tự động đóng gói mã, chạy trên NVIDIA L4 Colab Pro và giải phóng runtime khi xong.
+3. **Chất lượng mã & CI/CD + CML:** Kiểm soát từ `pre-commit` cục bộ đến ma trận CI Python `3.10/3.12`, tự động đăng bảng chỉ số lên Pull Request.
+4. **Triển khai nhẹ, tối ưu tốc độ & nạp nóng không downtime:** Tối ưu **ONNX Runtime CPU (`2.34×`)**, quản lý phiên bản **Champion–Challenger–Previous** và hot reload.
 5. **Giám sát đa tầng (4 lớp):** Theo dõi trực tuyến bằng **Prometheus + Grafana** + log JSONL kết hợp kiểm định thống kê **KS-Test 2 mẫu** (phát hiện cả Covariate Shift và Prediction Collapse không cần ground truth).
 
 ---
