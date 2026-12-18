@@ -19,6 +19,8 @@ profiler_logs/
 
 # Course slides / reference folders
 New folder/
+papers/*.pdf
+reports/tao_sinh_anh/slides/Bao_cao_Tien_do_Nhom_2_HUST.pptx
 
 # Python caches & virtual environments
 __pycache__/

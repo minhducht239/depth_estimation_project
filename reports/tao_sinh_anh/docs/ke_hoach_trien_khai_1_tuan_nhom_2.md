@@ -1,6 +1,6 @@
 # Kế hoạch & Hướng dẫn Triển khai Chi tiết (1 Tuần)
-**Đề tài:** Ước lượng ảnh độ sâu từ ảnh màu RGB bằng mô hình tạo sinh  
-**Đơn vị:** Nhóm 2 — Đại học Bách khoa Hà Nội (HUST)  
+**Đề tài:** Ước lượng ảnh độ sâu từ ảnh màu RGB bằng mô hình tạo sinh
+**Đơn vị:** Nhóm 2 — Đại học Bách khoa Hà Nội (HUST)
 **Môi trường thực thi:** Python, PyTorch, Hugging Face `diffusers`, Google Colab / Kaggle (GPU T4 / P100)
 
 ---
