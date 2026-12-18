@@ -7,13 +7,13 @@ on:
       - "Dockerfile"
       - ".dockerignore"
       - "api/**"
-      - "models/pix2pix/**"
+      - "models/**"
   pull_request:
     branches: [main]
     paths:
       - "Dockerfile"
       - "api/**"
-      - "models/pix2pix/**"
+      - "models/**"
 
 jobs:
   build-docker:
@@ -41,6 +41,7 @@ jobs:
           for i in $(seq 1 20); do
             if curl -fsS http://127.0.0.1:8000/health; then
               echo ""
+              curl -fsS http://127.0.0.1:8000/metrics/prometheus | head -n 15
               docker rm -f api-smoke
               exit 0
             fi

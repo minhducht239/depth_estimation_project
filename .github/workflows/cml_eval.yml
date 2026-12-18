@@ -53,7 +53,7 @@ jobs:
           else:
               print("_No evaluation CSV files found in `eval/results/` yet._\n")
 
-          reports = sorted(Path("monitoring/reports").glob("*.json"))
+          reports = sorted(Path("monitoring/reports").glob("drift_*.json"))
           if reports:
               print("## Data Distribution Shift (KS-Test Drift Summary)\n")
               for rp in reports:
@@ -70,6 +70,19 @@ jobs:
                           f"{feat['ks_statistic']:.4f} | {feat['p_value']:.2e} | {flag} |"
                       )
                   print()
+
+          replay_path = Path("monitoring/reports/traffic_replay_scenarios.json")
+          if replay_path.exists():
+              rep = json.loads(replay_path.read_text(encoding="utf-8"))
+              print("## Online Traffic Replay Scenarios (`S0 / S1 / S2`)\n")
+              print("| Scenario | Requests | Warning Rate | Avg Latency (ms) | p95 Latency (ms) | Avg Pred Depth (m) |")
+              print("| --- | ---: | ---: | ---: | ---: | ---: |")
+              for sname, sdata in rep.get("scenarios", {}).items():
+                  print(
+                      f"| `{sname}` | {sdata['requests']} | {sdata['warning_rate']*100:.1f}% | "
+                      f"{sdata['avg_latency_ms']:.2f} | {sdata['p95_latency_ms']:.2f} | {sdata['avg_pred_depth_m']:.4f} |"
+                  )
+              print()
           EOF
           cat cml_report.md >> "$GITHUB_STEP_SUMMARY"
 

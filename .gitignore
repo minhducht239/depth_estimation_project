@@ -16,6 +16,7 @@ multirun/
 wandb/
 runs/
 profiler_logs/
+logs/
 
 # Course slides / reference folders
 New folder/
