@@ -36,31 +36,31 @@ def _make_image_bytes(width: int, height: int, mean_val: int, std_val: int, seed
     return buf.getvalue()
 
 
-def _load_or_synthesize_scenario(scenario: str, count: int) -> list[tuple[str, bytes]]:
+def _load_or_synthesize_scenario(scenario: str, count: int) -> tuple[str, list[tuple[str, bytes]]]:
     samples: list[tuple[str, bytes]] = []
     if scenario == "S0_in_distribution":
         nyu_dir = ROOT / "data" / "nyu_v2" / "test"
-        real_imgs = sorted(nyu_dir.glob("*_rgb.png"))[:count] if nyu_dir.exists() else []
+        real_imgs = sorted(nyu_dir.glob("*.png"))[:count] if nyu_dir.exists() else []
         if real_imgs:
             for p in real_imgs:
                 samples.append((p.name, p.read_bytes()))
-        else:
-            for i in range(count):
-                samples.append(
-                    (f"s0_indoor_{i:02d}.png", _make_image_bytes(320, 240, 112, 32, 100 + i))
-                )
-    elif scenario == "S1_domain_shift":
+            return "real_nyu_v2_test", samples
+        for i in range(count):
+            samples.append(
+                (f"s0_indoor_{i:02d}.png", _make_image_bytes(320, 240, 112, 32, 100 + i))
+            )
+        return "synthetic_indoor", samples
+    if scenario == "S1_domain_shift":
         kitti_dir = ROOT / "data" / "kitti_eigen_test" / "rgb"
         real_imgs = sorted(kitti_dir.glob("*.png"))[:count] if kitti_dir.exists() else []
         if real_imgs:
             for p in real_imgs:
                 samples.append((p.name, p.read_bytes()))
-        else:
-            for i in range(count):
-                samples.append(
-                    (f"s1_kitti_{i:02d}.png", _make_image_bytes(662, 200, 96, 28, 200 + i))
-                )
-    elif scenario == "S2_lighting_shift":
+            return "real_kitti_eigen_test", samples
+        for i in range(count):
+            samples.append((f"s1_kitti_{i:02d}.png", _make_image_bytes(662, 200, 96, 28, 200 + i)))
+        return "synthetic_kitti_wide", samples
+    if scenario == "S2_lighting_shift":
         for i in range(count):
             if i % 2 == 0:
                 samples.append(
@@ -70,9 +70,8 @@ def _load_or_synthesize_scenario(scenario: str, count: int) -> list[tuple[str, b
                 samples.append(
                     (f"s2_overexposed_{i:02d}.png", _make_image_bytes(320, 240, 236, 10, 400 + i))
                 )
-    else:
-        raise ValueError(f"Unknown scenario: {scenario}")
-    return samples
+        return "synthetic_lighting_shift", samples
+    raise ValueError(f"Unknown scenario: {scenario}")
 
 
 def run_replay_scenarios(
@@ -111,7 +110,7 @@ def run_replay_scenarios(
         report["service_health"] = health_resp.json()
 
         for name in scenarios:
-            items = _load_or_synthesize_scenario(name, count_per_scenario)
+            image_source, items = _load_or_synthesize_scenario(name, count_per_scenario)
             latencies: list[float] = []
             pred_means: list[float] = []
             warning_requests = 0
@@ -131,6 +130,8 @@ def run_replay_scenarios(
                     warning_messages.extend(body["drift_warnings"])
 
             report["scenarios"][name] = {
+                "image_source": image_source,
+                "sample_files": [fname for fname, _ in items],
                 "requests": len(items),
                 "warning_requests": warning_requests,
                 "warning_rate": round(warning_requests / max(len(items), 1), 4),

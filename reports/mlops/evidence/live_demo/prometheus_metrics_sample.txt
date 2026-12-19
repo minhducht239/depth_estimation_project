@@ -1,0 +1,44 @@
+# HELP depth_requests_total Total depth estimation inference requests
+# TYPE depth_requests_total counter
+depth_requests_total{backend="onnx",wide_mode="resize"} 38.0
+# HELP depth_requests_created Total depth estimation inference requests
+# TYPE depth_requests_created gauge
+depth_requests_created{backend="onnx",wide_mode="resize"} 1.7977012646311321e+09
+# HELP depth_inference_latency_seconds Depth estimation inference latency in seconds
+# TYPE depth_inference_latency_seconds histogram
+depth_inference_latency_seconds_bucket{le="0.02"} 0.0
+depth_inference_latency_seconds_bucket{le="0.05"} 1.0
+depth_inference_latency_seconds_bucket{le="0.1"} 36.0
+depth_inference_latency_seconds_bucket{le="0.25"} 38.0
+depth_inference_latency_seconds_bucket{le="0.5"} 38.0
+depth_inference_latency_seconds_bucket{le="1.0"} 38.0
+depth_inference_latency_seconds_bucket{le="2.5"} 38.0
+depth_inference_latency_seconds_bucket{le="5.0"} 38.0
+depth_inference_latency_seconds_bucket{le="+Inf"} 38.0
+depth_inference_latency_seconds_count 38.0
+depth_inference_latency_seconds_sum 2.7358193909994952
+# HELP depth_inference_latency_seconds_created Depth estimation inference latency in seconds
+# TYPE depth_inference_latency_seconds_created gauge
+depth_inference_latency_seconds_created 1.7977012013257592e+09
+# HELP depth_drift_warnings_total Total online drift warnings triggered at serving time
+# TYPE depth_drift_warnings_total counter
+depth_drift_warnings_total{warning_type="wide_aspect"} 13.0
+depth_drift_warnings_total{warning_type="low_light"} 6.0
+depth_drift_warnings_total{warning_type="overexposed"} 6.0
+# HELP depth_drift_warnings_created Total online drift warnings triggered at serving time
+# TYPE depth_drift_warnings_created gauge
+depth_drift_warnings_created{warning_type="wide_aspect"} 1.7977012647526033e+09
+depth_drift_warnings_created{warning_type="low_light"} 1.7977012740945575e+09
+depth_drift_warnings_created{warning_type="overexposed"} 1.7977012741704428e+09
+# HELP depth_pred_mean_meters Mean predicted depth of the latest request in meters
+# TYPE depth_pred_mean_meters gauge
+depth_pred_mean_meters 1.8269
+# HELP depth_model_reloads_total Number of zero-downtime model reloads executed
+# TYPE depth_model_reloads_total counter
+depth_model_reloads_total 1.0
+# HELP depth_model_reloads_created Number of zero-downtime model reloads executed
+# TYPE depth_model_reloads_created gauge
+depth_model_reloads_created 1.7977012013258405e+09
+# HELP depth_model_info Active serving model metadata (value is always 1)
+# TYPE depth_model_info gauge
+depth_model_info{backend="onnx",image_size="256",model_version="v2_cgan_l1_onnx_fp32 (@champion)"} 1.0

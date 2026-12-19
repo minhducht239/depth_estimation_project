@@ -1,0 +1,23 @@
+{
+  "backend": "onnx",
+  "model_version": "unregistered",
+  "latency_ms": 78.86,
+  "wide_mode_used": "resize",
+  "input_features": {
+    "width": 640,
+    "height": 480,
+    "aspect_ratio": 1.3333,
+    "brightness_mean": 0.5118,
+    "contrast_std": 0.2538
+  },
+  "depth_stats": {
+    "min_m": 1.2481,
+    "max_m": 4.6421,
+    "mean_m": 3.1717,
+    "std_m": 0.638,
+    "p50_m": 3.2259,
+    "p95_m": 4.0923
+  },
+  "drift_warnings": [],
+  "source_image": "data/nyu_v2/test/00000.png"
+}

@@ -1,0 +1,25 @@
+{
+  "backend": "onnx",
+  "model_version": "unregistered",
+  "latency_ms": 49.42,
+  "wide_mode_used": "resize",
+  "input_features": {
+    "width": 1242,
+    "height": 375,
+    "aspect_ratio": 3.312,
+    "brightness_mean": 0.382,
+    "contrast_std": 0.2826
+  },
+  "depth_stats": {
+    "min_m": 1.0149,
+    "max_m": 4.6354,
+    "mean_m": 2.2409,
+    "std_m": 0.5655,
+    "p50_m": 2.2492,
+    "p95_m": 3.1763
+  },
+  "drift_warnings": [
+    "Wide aspect ratio (3.31 > 1.80, outdoor/KITTI-like domain shift)"
+  ],
+  "source_image": "data/kitti_eigen_test/rgb/2011_09_26_drive_0002_sync_image_02_0000000006.png"
+}

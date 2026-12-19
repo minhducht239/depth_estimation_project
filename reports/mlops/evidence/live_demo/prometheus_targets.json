@@ -1,0 +1,38 @@
+{
+  "status": "success",
+  "data": {
+    "activeTargets": [
+      {
+        "discoveredLabels": {
+          "__address__": "api:8000",
+          "__metrics_path__": "/metrics/prometheus",
+          "__scheme__": "http",
+          "__scrape_interval__": "5s",
+          "__scrape_timeout__": "5s",
+          "group": "nhom6-hust",
+          "job": "depth-estimation-api",
+          "service": "pix2pix-depth-api"
+        },
+        "labels": {
+          "group": "nhom6-hust",
+          "instance": "api:8000",
+          "job": "depth-estimation-api",
+          "service": "pix2pix-depth-api"
+        },
+        "scrapePool": "depth-estimation-api",
+        "scrapeUrl": "http://api:8000/metrics/prometheus",
+        "globalUrl": "http://api:8000/metrics/prometheus",
+        "lastError": "",
+        "lastScrape": "2026-12-19T17:28:12.304537504Z",
+        "lastScrapeDuration": 0.002589608,
+        "health": "up",
+        "scrapeInterval": "5s",
+        "scrapeTimeout": "5s"
+      }
+    ],
+    "droppedTargets": [],
+    "droppedTargetCounts": {
+      "depth-estimation-api": 0
+    }
+  }
+}

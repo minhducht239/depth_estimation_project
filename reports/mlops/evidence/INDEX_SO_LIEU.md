@@ -32,4 +32,23 @@ Toàn bộ các tệp trong thư mục này đều là **tệp kết quả đo t
 | [14_pix2pix_qualitative_comparison.png](14_pix2pix_qualitative_comparison.png) | So sánh trực quan chất lượng dự đoán giữa 3 cấu hình ablation trên NYU |
 | [17_fig3_onnx_benchmark.png](17_fig3_onnx_benchmark.png) | **Thay chỗ trống Hình 5:** Đối chuẩn PyTorch CPU vs ONNX Runtime FP32 / INT8 |
 | [08_drift_pix2pix_nyu_test_vs_kitti_test.png](08_drift_pix2pix_nyu_test_vs_kitti_test.png) | **Thay chỗ trống Hình 6:** Phân phối 11/11 đặc trưng KS-Test Drift & Prediction Collapse |
-| [16_fig2_code_coverage.png](16_fig2_code_coverage.png) | Minh họa kiểm thử tự động & độ phủ mã nguồn *(lưu ý biểu đồ này chụp ở mốc `17/17`, số mới nhất trong `10_pytest_coverage_and_ci.txt` là `20/20` & `77%`)* |
+| [16_fig2_code_coverage.png](16_fig2_code_coverage.png) | Biểu đồ kiểm thử tự động & độ phủ mã nguồn (**đã đồng bộ mới nhất `20/20 PASSED`, `77%`**) |
+| [18_mlops_references.bib](18_mlops_references.bib) | File BibTeX 6 tài liệu tham khảo chuẩn môn MLOps (chép thẳng vào Overleaf/Typst) |
+
+---
+
+## 3. Bằng chứng Chạy Vận hành Sống trên Docker Compose (`live_demo/`)
+
+Toàn bộ luồng trong `huong_dan_trien_khai_pix2pix.md` đã được **chạy sống thực tế** trên Docker Desktop (`v28.5.1`) với đủ 3 container `depth-estimation-api`, `depth-prometheus`, `depth-grafana` (`2026-12-20 00:26–00:29+07:00`) và lưu trọn bộ tại [live_demo/](live_demo/):
+
+| Tệp trong `live_demo/` | Kết quả thực tế ghi nhận từ container sống |
+| :--- | :--- |
+| [checkpoint_sha256.json](live_demo/checkpoint_sha256.json) | SHA-256 của `best.pt`, `generator.onnx` (`FAE1D61F...`), `generator.onnx.data` (`EE038A46...`) tại commit `378a060` |
+| [health.json](live_demo/health.json) | `status="ok"`, `backend="onnx"`, `device="cpu"`, `image_size=256`, **`checkpoint_loaded=true`** |
+| [nyu_prediction.json](live_demo/nyu_prediction.json) + [nyu_depth.png](live_demo/nyu_depth.png) | Ảnh thật `data/nyu_v2/test/00000.png`: `latency=78.86 ms`, `mean_m=3.1717 m`, **`warnings=[]`** |
+| [kitti_prediction.json](live_demo/kitti_prediction.json) + [kitti_depth.png](live_demo/kitti_depth.png) | Ảnh thật KITTI `...0000000006.png`: `latency=49.42 ms`, `mean_m=2.2409 m`, cảnh báo **`Wide aspect ratio (3.31 > 1.80)`** |
+| [traffic_replay_live_http.json](live_demo/traffic_replay_live_http.json) | Chế độ **`mode="live_http"`**: `S0` (`8` ảnh thật NYU: **`0/8`**, `80.23 ms`), `S1` (`8` ảnh thật KITTI: **`8/8`**, `85.02 ms`), `S2` (`8` ảnh ánh sáng: **`8/8`**, `63.18 ms`) |
+| [reload_response.json](live_demo/reload_response.json) | `POST /reload {"alias":"champion"}` thành công không downtime: `model_version="v2_cgan_l1_onnx_fp32 (@champion)"`, `reload_count=1` |
+| [metrics.json](live_demo/metrics.json) + [prometheus_targets.json](live_demo/prometheus_targets.json) | `total_requests=38`, `avg_latency_ms=72.0`, `p95_latency_ms=99.84`, `wide_aspect_requests=13`, `reload_count=1`; Prometheus target **`health="up"`** |
+| [grafana_dashboard_live.png](live_demo/grafana_dashboard_live.png) | **Ảnh chụp màn hình thật Grafana Dashboard live** hiển thị đủ `38` requests, `25` warnings, `1` reload, biểu đồ `p50/p95` latency & drift theo loại (**dùng trực tiếp cho Hình 6 của báo cáo Typst!**) |
+| [predictions_tail_15.jsonl](live_demo/predictions_tail_15.jsonl) | 15 bản ghi cuối trong tổng `38` dòng log `logs/predictions.jsonl` ghi bền vững trên host |

@@ -20,7 +20,7 @@ logs/
 
 # Course slides / reference folders
 New folder/
-papers/*.pdf
+papers/**/*.pdf
 reports/tao_sinh_anh/slides/Bao_cao_Tien_do_Nhom_2_HUST.pptx
 submission_mlops_nhom6/*.zip
 submission_mlops_nhom6/MLops.pdf

@@ -1,0 +1,9 @@
+{
+  "status": "ok",
+  "backend": "onnx",
+  "device": "cpu",
+  "image_size": 256,
+  "checkpoint_loaded": true,
+  "checkpoint_path": "/app/checkpoints/pix2pix_nyu_256/generator.onnx",
+  "model_version": "unregistered"
+}

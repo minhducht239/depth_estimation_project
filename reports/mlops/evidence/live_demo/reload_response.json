@@ -1,0 +1,9 @@
+{
+  "status": "reloaded",
+  "backend": "onnx",
+  "image_size": 256,
+  "checkpoint_loaded": true,
+  "checkpoint_path": "checkpoints/pix2pix_nyu_256/generator.onnx",
+  "model_version": "v2_cgan_l1_onnx_fp32 (@champion)",
+  "reload_count": 1
+}

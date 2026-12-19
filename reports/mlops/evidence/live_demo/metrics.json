@@ -1,0 +1,8 @@
+{
+  "total_requests": 38,
+  "avg_latency_ms": 72.0,
+  "p95_latency_ms": 99.84,
+  "avg_pred_depth_m": 2.341,
+  "wide_aspect_requests": 13,
+  "reload_count": 1
+}

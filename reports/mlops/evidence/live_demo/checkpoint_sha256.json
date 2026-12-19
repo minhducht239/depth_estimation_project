@@ -1,0 +1,21 @@
+﻿{
+    "git_commit":  "378a060",
+    "config_tag":  "pix2pix_nyu_256",
+    "artifacts":  [
+                      {
+                          "file":  "checkpoints/pix2pix_nyu_256/best.pt",
+                          "sha256":  "E1351F9999DD0558D8C8A13EBED7AA74AC916D5C42F779F3B181085124AFDC0B",
+                          "size_bytes":  686239837
+                      },
+                      {
+                          "file":  "checkpoints/pix2pix_nyu_256/generator.onnx",
+                          "sha256":  "FAE1D61F9A34C6F355C8F591ADE1FECA15EB5672C13FF0B15FC8FDFF1DD32569",
+                          "size_bytes":  163281
+                      },
+                      {
+                          "file":  "checkpoints/pix2pix_nyu_256/generator.onnx.data",
+                          "sha256":  "EE038A465627FD720D4789C528B67627C2BB18BD6108C3A41D2CBC439281E063",
+                          "size_bytes":  217619456
+                      }
+                  ]
+}
