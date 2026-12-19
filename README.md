@@ -132,13 +132,17 @@ flowchart LR
 | **`experiment=cgan_l1` (`pix2pix_nyu_256`)** | **NVIDIA L4** | **`16.97 ms`** | **`1,043.90 MB`** | **`68.72%` / `0.2120`** | **`35.18%` / `0.4418`** | **`@champion` (`v2`, ONNX)** |
 | `experiment=cgan_l1_512` (`pix2pix_nyu_512`) | NVIDIA L4 | `42.20 ms` | `1,490.33 MB` | `68.19%` / `0.2159` | `32.32%` / `0.4682` | `@challenger` (`v3` — bị cổng từ chối) |
 
-### 6.2. Đối chuẩn tối ưu suy luận CPU bằng ONNX Runtime (`eval/results/onnx_benchmark.json`)
+### 6.2. Đối chuẩn tối ưu suy luận CPU bằng ONNX Runtime (`Intel Core i5-13400F`)
 
-| Runtime & Độ chính xác | Latency TB (CPU) | Thông lượng (FPS) | Tăng tốc | Sai số so với PyTorch FP32 | Khuyến nghị triển khai |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| PyTorch CPU FP32 (Baseline) | `232.91 ms` | `4.29 FPS` | `1.00×` | `0.0 m` | Chỉ dùng cho phát triển/gỡ lỗi |
-| **ONNX Runtime CPU FP32** | **`99.58 ms`** | **`10.04 FPS`** | **`2.34×`** | **`max = 2 × 10⁻⁶ m` (`2 µm`)** | **Mặc định `@champion` trên CPU** |
-| ONNX Runtime CPU INT8 (Dynamic) | `102.85 ms` | `9.72 FPS` | `2.26×` | `mean = 0.0027 m` (`2.7 mm`) | Chậm nhẹ `3.27 ms` trên CPU không có AVX-512 VNNI |
+*(Đo đồng bộ 5 tạo tác trên cùng 1 phiên tại [eval/results/cpu_latency_all_versions.json](eval/results/cpu_latency_all_versions.json); kiểm chứng sai số xuất ONNX tại [eval/results/onnx_benchmark.json](eval/results/onnx_benchmark.json))*
+
+| Phiên bản / Runtime | Latency TB (CPU) | p95 (CPU) | Thông lượng (FPS) | Sai số / Ghi chú kiểm định |
+| :--- | :---: | :---: | :---: | :--- |
+| `v1_l1only_pt` — PyTorch FP32 (`256×256`) | `145.61 ms` | `180.76 ms` | `6.87 FPS` | `@previous` (rollback dự phòng) |
+| `v2_cgan_l1_pt` — PyTorch FP32 (`256×256`) | `164.95 ms` | `205.16 ms` | `6.06 FPS` | Baseline PyTorch (`232.91 ms` ở phiên xuất ONNX) |
+| **`v2_cgan_l1_onnx_fp32` — ONNX FP32 (`256×256`)** | **`45.67 ms`** | **`52.33 ms`** | **`21.90 FPS`** | **`@champion` (`3.61×` nhanh hơn PyTorch; sai số cực đại `2 µm`)** |
+| `v2_cgan_l1_onnx_int8` — ONNX INT8 Dyn. (`256×256`) | `46.68 ms` | `50.22 ms` | `21.42 FPS` | Sai số TB `2.7 mm`; chậm nhẹ `+1.01 ms` trên CPU không có AVX-512 VNNI |
+| `v3_cgan_l1_512_pt` — PyTorch FP32 (`512×512`) | `332.72 ms` | `395.05 ms` | `3.01 FPS` | `@challenger` bị cổng từ chối (`> 150 ms` SLA) |
 
 ### 6.3. Kết quả kiểm thử tự động (`pytest --cov` & `ruff`)
 

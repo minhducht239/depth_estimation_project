@@ -18,9 +18,9 @@
         "nyu_rmse": 0.66362,
         "nyu_delta1": 0.67601,
         "kitti_delta1": 0.3477,
-        "cpu_latency_ms": 232.91
+        "cpu_latency_ms": 145.61
       },
-      "notes": "Baseline ablation without PatchGAN discriminator (PyTorch CPU FP32)."
+      "notes": "Baseline ablation without PatchGAN discriminator (measured PyTorch CPU FP32 on Intel i5-13400F)."
     },
     "v2_cgan_l1_onnx_fp32": {
       "version": "v2_cgan_l1_onnx_fp32",
@@ -34,9 +34,9 @@
         "nyu_rmse": 0.66005,
         "nyu_delta1": 0.68724,
         "kitti_delta1": 0.35181,
-        "cpu_latency_ms": 99.58
+        "cpu_latency_ms": 45.67
       },
-      "notes": "Production @champion: best NYU & KITTI accuracy + 2.34x ONNX Runtime CPU speedup (max numerical diff 2e-6 m)."
+      "notes": "Production @champion: best NYU & KITTI accuracy + 3.61x ONNX Runtime CPU speedup vs v2 PyTorch (45.67 ms vs 164.95 ms, max numerical diff 2e-6 m)."
     },
     "v3_cgan_l1_512_pt": {
       "version": "v3_cgan_l1_512_pt",
@@ -50,9 +50,9 @@
         "nyu_rmse": 0.67281,
         "nyu_delta1": 0.68194,
         "kitti_delta1": 0.32321,
-        "cpu_latency_ms": 579.0
+        "cpu_latency_ms": 332.72
       },
-      "notes": "Rejected @challenger: 512x512 slightly degrades NYU/KITTI accuracy on 715 training images and exceeds CPU latency SLA."
+      "notes": "Rejected @challenger: 512x512 slightly degrades NYU/KITTI accuracy on 715 training images and measured CPU latency (332.72 ms) exceeds 150 ms SLA."
     }
   }
 }

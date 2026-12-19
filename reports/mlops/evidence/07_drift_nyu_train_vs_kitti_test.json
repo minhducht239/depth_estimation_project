@@ -1,0 +1,93 @@
+{
+  "reference_name": "nyu_train",
+  "current_name": "kitti_test",
+  "n_reference": 200,
+  "n_current": 200,
+  "alpha": 0.05,
+  "ks_threshold": 0.15,
+  "total_features": 8,
+  "drifted_feature_count": 8,
+  "overall_drift_detected": true,
+  "features": [
+    {
+      "feature": "mean_r",
+      "ref_mean": 0.47875,
+      "ref_std": 0.10803,
+      "cur_mean": 0.36016,
+      "cur_std": 0.03794,
+      "ks_statistic": 0.71,
+      "p_value": 8.896340947799837e-49,
+      "drift_detected": true
+    },
+    {
+      "feature": "mean_g",
+      "ref_mean": 0.40879,
+      "ref_std": 0.1061,
+      "cur_mean": 0.37196,
+      "cur_std": 0.03621,
+      "ks_statistic": 0.46,
+      "p_value": 1.8323127534838935e-19,
+      "drift_detected": true
+    },
+    {
+      "feature": "mean_b",
+      "ref_mean": 0.38899,
+      "ref_std": 0.11667,
+      "cur_mean": 0.35638,
+      "cur_std": 0.0449,
+      "ks_statistic": 0.45,
+      "p_value": 1.2985427797250495e-18,
+      "drift_detected": true
+    },
+    {
+      "feature": "brightness_mean",
+      "ref_mean": 0.42745,
+      "ref_std": 0.10504,
+      "cur_mean": 0.36666,
+      "cur_std": 0.03547,
+      "ks_statistic": 0.57,
+      "p_value": 2.4853853405237937e-30,
+      "drift_detected": true
+    },
+    {
+      "feature": "contrast_std",
+      "ref_mean": 0.26172,
+      "ref_std": 0.04453,
+      "cur_mean": 0.29769,
+      "cur_std": 0.03372,
+      "ks_statistic": 0.425,
+      "p_value": 1.3969162950232394e-16,
+      "drift_detected": true
+    },
+    {
+      "feature": "saturation_mean",
+      "ref_mean": 0.34396,
+      "ref_std": 0.13801,
+      "cur_mean": 0.20494,
+      "cur_std": 0.04988,
+      "ks_statistic": 0.575,
+      "p_value": 6.7854964852395645e-31,
+      "drift_detected": true
+    },
+    {
+      "feature": "edge_density",
+      "ref_mean": 0.09885,
+      "ref_std": 0.03419,
+      "cur_mean": 0.15873,
+      "cur_std": 0.03824,
+      "ks_statistic": 0.635,
+      "p_value": 3.509090026610176e-38,
+      "drift_detected": true
+    },
+    {
+      "feature": "aspect_ratio",
+      "ref_mean": 1.33333,
+      "ref_std": 0.0,
+      "cur_mean": 3.31111,
+      "cur_std": 0.00316,
+      "ks_statistic": 1.0,
+      "p_value": 1.9426434495222354e-119,
+      "drift_detected": true
+    }
+  ]
+}

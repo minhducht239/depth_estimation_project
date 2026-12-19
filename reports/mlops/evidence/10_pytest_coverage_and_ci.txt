@@ -1,0 +1,81 @@
+=== RUFF CHECK ===
+All checks passed!
+Exit code: 0
+
+=== PYTEST --COV ===
+============================= test session starts =============================
+platform win32 -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- D:\depth_estimation_project\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: d:\depth_estimation_project
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0, hydra-core-1.3.8, platformdirs-4.14.9, cov-7.1.0
+collecting ... collected 20 items
+
+tests/test_api_and_onnx.py::test_fastapi_health_predict_and_metrics PASSED [  5%]
+tests/test_api_and_onnx.py::test_onnx_export_and_parity PASSED           [ 10%]
+tests/test_drift_monitor.py::test_pydantic_feature_schema_validation PASSED [ 15%]
+tests/test_drift_monitor.py::test_drift_monitor_no_drift_vs_covariate_shift PASSED [ 20%]
+tests/test_evaluate.py::test_fit_scale_shift_positive_and_degenerate PASSED [ 25%]
+tests/test_evaluate.py::test_alignment_all_output_spaces PASSED          [ 30%]
+tests/test_evaluate.py::test_evaluate_model_dir_nyu_and_kitti PASSED     [ 35%]
+tests/test_pix2pix.py::test_unet_and_patchgan_shapes[128-14] PASSED      [ 40%]
+tests/test_pix2pix.py::test_unet_and_patchgan_shapes[256-30] PASSED      [ 45%]
+tests/test_pix2pix.py::test_unet_and_patchgan_shapes[512-62] PASSED      [ 50%]
+tests/test_pix2pix.py::test_unet_invalid_size_raises PASSED              [ 55%]
+tests/test_pix2pix.py::test_gan_loss_modes[vanilla] PASSED               [ 60%]
+tests/test_pix2pix.py::test_gan_loss_modes[lsgan] PASSED                 [ 65%]
+tests/test_pix2pix.py::test_depth_normalization_roundtrip_and_clipping PASSED [ 70%]
+tests/test_pix2pix.py::test_nyu_dataset_and_augmentation PASSED          [ 75%]
+tests/test_pix2pix.py::test_predict_single_image_standard_and_wide_sliding PASSED [ 80%]
+tests/test_pix2pix.py::test_hydra_training_smoke_cgan_and_l1only PASSED  [ 85%]
+tests/test_registry_and_observability.py::test_default_registry_and_promotion_gate PASSED [ 90%]
+tests/test_registry_and_observability.py::test_prometheus_logger_and_hot_reload PASSED [ 95%]
+tests/test_registry_and_observability.py::test_traffic_replay_three_scenarios PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\depth_estimation_project\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_api_and_onnx.py::test_onnx_export_and_parity
+  d:\depth_estimation_project\models\pix2pix\export_onnx.py:42: UserWarning: # 'dynamic_axes' is not recommended when dynamo=True, and may lead to 'torch._dynamo.exc.UserError: Constraints violated.' Supply the 'dynamic_shapes' argument instead if export is unsuccessful.
+    torch.onnx.export(
+
+tests/test_api_and_onnx.py::test_onnx_export_and_parity
+  D:\depth_estimation_project\.venv\Lib\site-packages\torch\onnx\_internal\exporter\_compat.py:112: DeprecationWarning: from_dynamic_axes_to_dynamic_shapes is deprecated and will be removed in a future release. This function converts 'dynamic_axes' format (including custom axis names) to 'dynamic_shapes' format. Instead of relying on this conversion, provide 'dynamic_shapes' directly with custom names.
+    _dynamic_shapes.from_dynamic_axes_to_dynamic_shapes(
+
+tests/test_pix2pix.py::test_unet_and_patchgan_shapes[128-14]
+  d:\depth_estimation_project\tests\test_pix2pix.py:38: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+  Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:821.)
+    assert float(y.min()) >= -1.0 and float(y.max()) <= 1.0
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.16-final-0 _______________
+
+Name                            Stmts   Miss  Cover   Missing
+-------------------------------------------------------------
+api\app.py                        250      3    99%   251-252, 470
+api\logger.py                      19      0   100%
+eval\evaluate.py                  164     51    69%   80, 108, 118, 126, 128, 131, 139, 143, 154, 166-167, 172, 175, 188, 194, 217-232, 236-279, 283
+models\pix2pix\__init__.py          3      0   100%
+models\pix2pix\dataset.py          87     24    72%   75, 135-158, 161-165, 168, 171-172
+models\pix2pix\export_onnx.py      98     42    57%   25, 125-157, 163-176, 180-202, 206
+models\pix2pix\infer.py           135     78    42%   103-114, 120-141, 145-244, 248
+models\pix2pix\networks.py        112      6    95%   37-41, 63, 195, 258
+models\pix2pix\train.py           333     69    79%   49, 71, 81, 84, 124, 133, 162-170, 173-201, 206-207, 209, 213, 215-216, 218-220, 224-225, 227, 356-357, 369-384, 425-442, 495, 618-619, 632-636, 640
+models\registry.py                135     30    78%   105, 109, 149-150, 187, 197-221, 225
+monitoring\drift_monitor.py       149     40    73%   101-107, 119, 121-122, 156, 225, 240-253, 257-290, 294
+-------------------------------------------------------------
+TOTAL                            1485    343    77%
+
+2 empty files skipped.
+======================= 20 passed, 4 warnings in 33.80s =======================
+Exit code: 0
+
+=== GITHUB ACTIONS VERIFIED RUNS (commit fb0a34a) ===
+- CI — Lint & Unit Tests (Python 3.10 & 3.12): SUCCESS -> https://github.com/minhducht239/depth_estimation_project/actions/runs/50329676676
+- Continuous Docker Build (/health + /metrics/prometheus): SUCCESS -> https://github.com/minhducht239/depth_estimation_project/actions/runs/50329676420
+- CML — Evaluation & Drift Report (CSV + KS-Test + Traffic Replay): SUCCESS -> https://github.com/minhducht239/depth_estimation_project/actions/runs/50329676775

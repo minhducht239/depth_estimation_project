@@ -1,0 +1,61 @@
+{
+  "hardware": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13400F (10C/16T)",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.16",
+    "torch": "2.15.0+cpu",
+    "onnxruntime": "1.32.0"
+  },
+  "measurements": {
+    "v1_l1only_pt": {
+      "checkpoint": "checkpoints\\pix2pix_nyu_256_l1only\\best.pt",
+      "backend": "pytorch_cpu_fp32",
+      "image_size": 256,
+      "n_warmup": 3,
+      "n_runs": 15,
+      "latency_mean_ms": 145.61,
+      "latency_p95_ms": 180.76,
+      "fps": 6.87
+    },
+    "v2_cgan_l1_pt": {
+      "checkpoint": "checkpoints\\pix2pix_nyu_256\\best.pt",
+      "backend": "pytorch_cpu_fp32",
+      "image_size": 256,
+      "n_warmup": 3,
+      "n_runs": 15,
+      "latency_mean_ms": 164.95,
+      "latency_p95_ms": 205.16,
+      "fps": 6.06
+    },
+    "v2_cgan_l1_onnx_fp32": {
+      "checkpoint": "checkpoints\\pix2pix_nyu_256\\generator.onnx",
+      "backend": "onnxruntime_cpu",
+      "image_size": 256,
+      "n_warmup": 3,
+      "n_runs": 15,
+      "latency_mean_ms": 45.67,
+      "latency_p95_ms": 52.33,
+      "fps": 21.9
+    },
+    "v2_cgan_l1_onnx_int8": {
+      "checkpoint": "checkpoints\\pix2pix_nyu_256\\generator_int8.onnx",
+      "backend": "onnxruntime_cpu",
+      "image_size": 256,
+      "n_warmup": 3,
+      "n_runs": 15,
+      "latency_mean_ms": 46.68,
+      "latency_p95_ms": 50.22,
+      "fps": 21.42
+    },
+    "v3_cgan_l1_512_pt": {
+      "checkpoint": "checkpoints\\pix2pix_nyu_512\\best.pt",
+      "backend": "pytorch_cpu_fp32",
+      "image_size": 512,
+      "n_warmup": 3,
+      "n_runs": 15,
+      "latency_mean_ms": 332.72,
+      "latency_p95_ms": 395.05,
+      "fps": 3.01
+    }
+  }
+}

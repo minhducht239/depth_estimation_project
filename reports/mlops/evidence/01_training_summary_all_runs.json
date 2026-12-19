@@ -1,0 +1,35 @@
+{
+  "pix2pix_nyu_256": {
+    "source_file": "checkpoints\\pix2pix_nyu_256\\history.csv",
+    "batch_size": 16,
+    "epochs_completed": 200,
+    "total_train_sec": 1083.68,
+    "total_train_min": 18.06,
+    "best_val_epoch": 170,
+    "best_val_abs_rel": 0.30521,
+    "best_val_rmse": 1.13942,
+    "best_val_delta1": 0.47809
+  },
+  "pix2pix_nyu_256_l1only": {
+    "source_file": "checkpoints\\pix2pix_nyu_256_l1only\\history.csv",
+    "batch_size": 16,
+    "epochs_completed": 200,
+    "total_train_sec": 1052.93,
+    "total_train_min": 17.55,
+    "best_val_epoch": 25,
+    "best_val_abs_rel": 0.31005,
+    "best_val_rmse": 1.11141,
+    "best_val_delta1": 0.48853
+  },
+  "pix2pix_nyu_512": {
+    "source_file": "checkpoints\\pix2pix_nyu_512\\history.csv",
+    "batch_size": 8,
+    "epochs_completed": 150,
+    "total_train_sec": 2464.25,
+    "total_train_min": 41.07,
+    "best_val_epoch": 105,
+    "best_val_abs_rel": 0.2948,
+    "best_val_rmse": 1.13992,
+    "best_val_delta1": 0.48023
+  }
+}
