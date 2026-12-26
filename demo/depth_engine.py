@@ -111,7 +111,9 @@ class DepthEngine:
         latency = (time.perf_counter() - t0) * 1000.0
         return pred.clamp_min(0).cpu().numpy().astype(np.float32), latency
 
-    def run(self, image: Image.Image, domain_choice: str = "auto", max_side: int = 1280) -> DepthResult:
+    def run(
+        self, image: Image.Image, domain_choice: str = "auto", max_side: int = 1280
+    ) -> DepthResult:
         image = image.convert("RGB")
         source_size = image.size
         image, crop = trim_uniform_border(image)

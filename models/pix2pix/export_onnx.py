@@ -166,7 +166,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output", type=Path, default=PROJECT_ROOT / "checkpoints" / "pix2pix_generator.onnx"
     )
-    parser.add_argument("--quantize", action="store_true", help="Also run INT8 dynamic quantization")
+    parser.add_argument(
+        "--quantize", action="store_true", help="Also run INT8 dynamic quantization"
+    )
     parser.add_argument("--runs", type=int, default=15)
     parser.add_argument(
         "--report-json",

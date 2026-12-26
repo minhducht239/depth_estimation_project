@@ -132,28 +132,51 @@ def pointcloud_figure(scene: SceneGeometry, max_points: int = 60000, show_rays: 
     color_str = [f"rgb({r},{g},{b})" for r, g, b in cols]
     traces = [
         go.Scatter3d(
-            x=x, y=y, z=z, mode="markers",
+            x=x,
+            y=y,
+            z=z,
+            mode="markers",
             marker={"size": 1.6, "color": color_str},
-            hoverinfo="skip", name="Point cloud",
+            hoverinfo="skip",
+            name="Point cloud",
         )
     ]
 
     K = scene.K
     d = 0.18 * float(np.median(pts[:, 2]))
     corners = np.array(
-        [[(u - K.cx) / K.fx * d, (v - K.cy) / K.fy * d, d]
-         for u, v in [(0, 0), (K.width - 1, 0), (K.width - 1, K.height - 1), (0, K.height - 1)]]
+        [
+            [(u - K.cx) / K.fx * d, (v - K.cy) / K.fy * d, d]
+            for u, v in [(0, 0), (K.width - 1, 0), (K.width - 1, K.height - 1), (0, K.height - 1)]
+        ]
     )
     seg = []
     for c in corners:
         seg += [np.zeros(3), c, np.full(3, np.nan)]
     seg += [*corners, corners[0], np.full(3, np.nan)]
     fx_, fy_, fz_ = P(np.array(seg))
-    traces.append(go.Scatter3d(x=fx_, y=fy_, z=fz_, mode="lines",
-                               line={"color": "#e5484d", "width": 5}, name="Camera (frustum)"))
-    traces.append(go.Scatter3d(x=[0], y=[0], z=[0], mode="markers+text", text=["Camera O"],
-                               marker={"size": 5, "color": "#e5484d"}, textposition="top center",
-                               name="Tâm quang học"))
+    traces.append(
+        go.Scatter3d(
+            x=fx_,
+            y=fy_,
+            z=fz_,
+            mode="lines",
+            line={"color": "#e5484d", "width": 5},
+            name="Camera (frustum)",
+        )
+    )
+    traces.append(
+        go.Scatter3d(
+            x=[0],
+            y=[0],
+            z=[0],
+            mode="markers+text",
+            text=["Camera O"],
+            marker={"size": 5, "color": "#e5484d"},
+            textposition="top center",
+            name="Tâm quang học",
+        )
+    )
 
     if show_rays:
         grid = scene.points
@@ -165,9 +188,16 @@ def pointcloud_figure(scene: SceneGeometry, max_points: int = 60000, show_rays: 
                 ray += [np.zeros(3), grid[r, c], np.full(3, np.nan)]
         if ray:
             rx, ry, rz = P(np.array(ray))
-            traces.append(go.Scatter3d(x=rx, y=ry, z=rz, mode="lines",
-                                       line={"color": "#ffb224", "width": 3, "dash": "dash"},
-                                       name="Tia chiếu ngược"))
+            traces.append(
+                go.Scatter3d(
+                    x=rx,
+                    y=ry,
+                    z=rz,
+                    mode="lines",
+                    line={"color": "#ffb224", "width": 3, "dash": "dash"},
+                    name="Tia chiếu ngược",
+                )
+            )
 
     fig = go.Figure(traces)
     fig.update_layout(

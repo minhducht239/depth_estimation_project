@@ -196,7 +196,9 @@ class ExperimentTracker:
                     config=OmegaConf.to_container(cfg, resolve=True),
                     reinit="finish_previous",
                 )
-                logger.info("W&B initialized (mode=%s, project=%s)", mode, cfg.tracking.wandb.project)
+                logger.info(
+                    "W&B initialized (mode=%s, project=%s)", mode, cfg.tracking.wandb.project
+                )
             except Exception as exc:
                 logger.warning("W&B init failed (%s); continuing with TensorBoard/CSV.", exc)
 
@@ -277,7 +279,9 @@ def run_training(cfg: DictConfig) -> Path:
     samples_dir.mkdir(parents=True, exist_ok=True)
 
     # Save exact resolved Hydra YAML config for full reproducibility
-    (output_dir / "train_config.yaml").write_text(OmegaConf.to_yaml(cfg, resolve=True), encoding="utf-8")
+    (output_dir / "train_config.yaml").write_text(
+        OmegaConf.to_yaml(cfg, resolve=True), encoding="utf-8"
+    )
 
     data_dir = resolve_path(cfg.data.data_dir)
     train_ids = read_split_ids(cfg.data.train_split_file)

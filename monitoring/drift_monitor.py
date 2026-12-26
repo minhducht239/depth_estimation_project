@@ -247,9 +247,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-images", type=int, default=200)
     parser.add_argument("--alpha", type=float, default=0.05)
     parser.add_argument("--ks-threshold", type=float, default=0.15)
-    parser.add_argument(
-        "--out-dir", type=Path, default=PROJECT_ROOT / "monitoring" / "reports"
-    )
+    parser.add_argument("--out-dir", type=Path, default=PROJECT_ROOT / "monitoring" / "reports")
     return parser.parse_args()
 
 

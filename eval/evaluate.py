@@ -131,9 +131,7 @@ def resolve_eval_split(split: str, data_root: Path) -> tuple[str, Path, str]:
     raise ValueError(f"Unsupported split: {split}")
 
 
-def evaluate_model_dir(
-    pred_dir: Path, split: str, data_root: Path
-) -> list[dict]:
+def evaluate_model_dir(pred_dir: Path, split: str, data_root: Path) -> list[dict]:
     perf_path = pred_dir / "perf.json"
     if not perf_path.exists():
         raise FileNotFoundError(f"Missing perf.json in {pred_dir}")
@@ -144,9 +142,7 @@ def evaluate_model_dir(
 
     dataset, split_file, pred_subdir = resolve_eval_split(split, data_root)
     ids = [
-        line.strip()
-        for line in split_file.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        line.strip() for line in split_file.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
 
     pred_folder = pred_dir / pred_subdir

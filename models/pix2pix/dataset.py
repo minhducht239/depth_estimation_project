@@ -99,9 +99,7 @@ class NYUPix2PixDataset(Dataset):
                 )
                 rgb = ImageEnhance.Brightness(rgb).enhance(b_factor)
             if self.contrast_jitter > 0:
-                c_factor = random.uniform(
-                    1.0 - self.contrast_jitter, 1.0 + self.contrast_jitter
-                )
+                c_factor = random.uniform(1.0 - self.contrast_jitter, 1.0 + self.contrast_jitter)
                 rgb = ImageEnhance.Contrast(rgb).enhance(c_factor)
 
         rgb_tensor = rgb_pil_to_tensor(rgb, self.image_size)
@@ -145,9 +143,7 @@ class InferenceImageDataset(Dataset):
             for img_id in ids:
                 found = self._find_image(img_id)
                 if found is None:
-                    raise FileNotFoundError(
-                        f"Image id '{img_id}' not found in {self.image_dir}"
-                    )
+                    raise FileNotFoundError(f"Image id '{img_id}' not found in {self.image_dir}")
                 self.samples.append((img_id, found))
         else:
             for p in sorted(self.image_dir.iterdir()):

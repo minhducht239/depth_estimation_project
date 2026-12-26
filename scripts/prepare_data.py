@@ -64,6 +64,7 @@ def download_file(url: str, dest: Path) -> None:
         )
     else:
         import urllib.request
+
         urllib.request.urlretrieve(url, dest)
 
 
@@ -145,9 +146,7 @@ def prepare_nyu(data_root: Path, download: bool = False, ablation_seed: int = 42
     (splits_dir / "nyu_ablation_100.txt").write_text(
         "\n".join(ablation_100_ids) + "\n", encoding="utf-8"
     )
-    (splits_dir / "nyu_sample_5.txt").write_text(
-        "\n".join(sample_5_ids) + "\n", encoding="utf-8"
-    )
+    (splits_dir / "nyu_sample_5.txt").write_text("\n".join(sample_5_ids) + "\n", encoding="utf-8")
     print(
         f"[NYU] Done: 795 train (715 train / 80 internal val), 654 test, "
         f"100 ablation (seed={ablation_seed}), 5 sample IDs."
@@ -225,14 +224,18 @@ def verify_datasets(data_root: Path, results_dir: Path) -> None:
         test_npys = sorted(p.stem for p in nyu_test_dir.glob("*.npy"))
         ablation_ids = [
             line.strip()
-            for line in (splits_dir / "nyu_ablation_100.txt").read_text(encoding="utf-8").splitlines()
+            for line in (splits_dir / "nyu_ablation_100.txt")
+            .read_text(encoding="utf-8")
+            .splitlines()
             if line.strip()
         ]
 
         assert len(train_pngs) == 795 and train_pngs == train_npys, "NYU train mismatch!"
         assert len(test_pngs) == 654 and test_pngs == test_npys, "NYU test mismatch!"
         assert len(set(train_pngs) & set(test_pngs)) == 0, "NYU train/test overlap!"
-        assert len(ablation_ids) == 100 and set(ablation_ids).issubset(set(test_pngs)), "NYU ablation invalid!"
+        assert len(ablation_ids) == 100 and set(ablation_ids).issubset(set(test_pngs)), (
+            "NYU ablation invalid!"
+        )
 
         sample_rgb = np.asarray(Image.open(nyu_test_dir / f"{test_pngs[0]}.png"))
         sample_d = np.load(nyu_test_dir / f"{test_pngs[0]}.npy")
@@ -260,7 +263,9 @@ def verify_datasets(data_root: Path, results_dir: Path) -> None:
         assert len(kitti_ids) == 652, f"Expected 652 KITTI IDs, got {len(kitti_ids)}"
         rgb0 = np.asarray(Image.open(kitti_rgb_dir / f"{kitti_ids[0]}.png"))
         d0_raw = cv2.imread(str(kitti_depth_dir / f"{kitti_ids[0]}.png"), cv2.IMREAD_UNCHANGED)
-        assert d0_raw is not None and d0_raw.dtype == np.uint16, f"Expected uint16 KITTI depth, got {d0_raw.dtype}"
+        assert d0_raw is not None and d0_raw.dtype == np.uint16, (
+            f"Expected uint16 KITTI depth, got {d0_raw.dtype}"
+        )
         d0_m = d0_raw.astype(np.float32) / 256.0
         valid = d0_m > 0
         sparsity = 100.0 * (1.0 - valid.mean())
@@ -277,9 +282,21 @@ def verify_datasets(data_root: Path, results_dir: Path) -> None:
         results_dir.mkdir(parents=True, exist_ok=True)
         fig, axes = plt.subplots(4, 2, figsize=(11, 13))
         nyu_samples = [
-            ("NYU Train", nyu_train_dir / f"{train_pngs[0]}.png", nyu_train_dir / f"{train_pngs[0]}.npy"),
-            ("NYU Test #1", nyu_test_dir / f"{test_pngs[0]}.png", nyu_test_dir / f"{test_pngs[0]}.npy"),
-            ("NYU Test #2", nyu_test_dir / f"{test_pngs[10]}.png", nyu_test_dir / f"{test_pngs[10]}.npy"),
+            (
+                "NYU Train",
+                nyu_train_dir / f"{train_pngs[0]}.png",
+                nyu_train_dir / f"{train_pngs[0]}.npy",
+            ),
+            (
+                "NYU Test #1",
+                nyu_test_dir / f"{test_pngs[0]}.png",
+                nyu_test_dir / f"{test_pngs[0]}.npy",
+            ),
+            (
+                "NYU Test #2",
+                nyu_test_dir / f"{test_pngs[10]}.png",
+                nyu_test_dir / f"{test_pngs[10]}.npy",
+            ),
         ]
         for row, (label, r_p, d_p) in enumerate(nyu_samples):
             rgb = np.asarray(Image.open(r_p))
@@ -293,7 +310,12 @@ def verify_datasets(data_root: Path, results_dir: Path) -> None:
             axes[row, 1].axis("off")
 
         k_rgb = np.asarray(Image.open(kitti_rgb_dir / f"{kitti_ids[0]}.png"))
-        k_d = cv2.imread(str(kitti_depth_dir / f"{kitti_ids[0]}.png"), cv2.IMREAD_UNCHANGED).astype(np.float32) / 256.0
+        k_d = (
+            cv2.imread(str(kitti_depth_dir / f"{kitti_ids[0]}.png"), cv2.IMREAD_UNCHANGED).astype(
+                np.float32
+            )
+            / 256.0
+        )
         axes[3, 0].imshow(k_rgb)
         axes[3, 0].set_title(f"KITTI Test RGB ({k_rgb.shape[0]}x{k_rgb.shape[1]})")
         axes[3, 0].axis("off")

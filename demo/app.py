@@ -44,10 +44,16 @@ LATEX = [
     {"left": "$$", "right": "$$", "display": True},
     {"left": "$", "right": "$", "display": False},
 ]
-DOMAIN_CHOICES = [("Tự động (theo tỉ lệ khung)", "auto"), ("Trong nhà", "indoor"),
-                  ("Ngoài trời", "outdoor")]
-INTRINSIC_CHOICES = [("Ước lượng từ FOV", "fov"), ("NYU Kinect (đã hiệu chuẩn)", "nyu"),
-                     ("KITTI (đã hiệu chuẩn)", "kitti")]
+DOMAIN_CHOICES = [
+    ("Tự động (theo tỉ lệ khung)", "auto"),
+    ("Trong nhà", "indoor"),
+    ("Ngoài trời", "outdoor"),
+]
+INTRINSIC_CHOICES = [
+    ("Ước lượng từ FOV", "fov"),
+    ("NYU Kinect (đã hiệu chuẩn)", "nyu"),
+    ("KITTI (đã hiệu chuẩn)", "kitti"),
+]
 TRAJ_CHOICES = [("Vòng tròn", "circle"), ("Lắc ngang", "swing"), ("Dolly tiến–lùi", "dolly")]
 
 ENGINE = DepthEngine()
@@ -89,7 +95,10 @@ def before_after(result: DepthResult | None, source: str, cmap: str):
         vmin, vmax = robust_range(result.metric)
         depth_rgb = colorize(result.metric, cmap, vmin, vmax, near_is_high=False)
         fig = depth_colorbar_figure(
-            result.metric, cmap, vmin, vmax,
+            result.metric,
+            cmap,
+            vmin,
+            vmax,
             f"Phân bố độ sâu — DAv2-Metric-{result.domain.capitalize()}",
         )
     plt.close("all")
@@ -126,20 +135,33 @@ def run_depth(image_path: str | None, domain_choice: str, source: str, cmap: str
 def build_pointcloud(result, intr_mode, fov, edge_thr, n_points):
     result = _require(result)
     K = _intrinsics(result, intr_mode, fov)
-    scene = build_scene(result.rgb, result.metric, K, target_points=int(n_points) * 1000,
-                        edge_threshold=float(edge_thr), exclude=result.sky)
+    scene = build_scene(
+        result.rgb,
+        result.metric,
+        K,
+        target_points=int(n_points) * 1000,
+        edge_threshold=float(edge_thr),
+        exclude=result.sky,
+    )
 
     # Step-by-step illustration built from THIS image
     h, w = scene.valid.shape
     vmin, vmax = robust_range(result.metric)
-    depth_small = np.asarray(Image.fromarray(
-        colorize(result.metric, "Spectral_r", vmin, vmax, near_is_high=False)).resize((w, h)))
+    depth_small = np.asarray(
+        Image.fromarray(
+            colorize(result.metric, "Spectral_r", vmin, vmax, near_is_high=False)
+        ).resize((w, h))
+    )
     removed = ~scene.valid
     steps = [
         (label_image(scene.colors, "① Ảnh RGB (u, v)"), "① Ảnh RGB: mỗi pixel (u, v) có màu"),
         (label_image(depth_small, "② Độ sâu Z (m)"), "② DAv2-Metric dự đoán Z cho từng pixel"),
-        (label_image(overlay_mask(scene.colors, removed), f"③ Loại bỏ: {removed.mean():.1%} pixel"),
-         "③ Đỏ = flying pixels ở biên vật thể + bầu trời (Z → ∞) bị loại"),
+        (
+            label_image(
+                overlay_mask(scene.colors, removed), f"③ Loại bỏ: {removed.mean():.1%} pixel"
+            ),
+            "③ Đỏ = flying pixels ở biên vật thể + bầu trời (Z → ∞) bị loại",
+        ),
     ]
 
     fig = pointcloud_figure(scene)
@@ -166,8 +188,9 @@ def _parallax_inputs(result: DepthResult, max_side: int = 640):
     return rgb, depth.astype(np.float32)
 
 
-def build_parallax(result, intr_mode, fov, trajectory, amplitude_pct, duration_s,
-                   progress=gr.Progress()):
+def build_parallax(
+    result, intr_mode, fov, trajectory, amplitude_pct, duration_s, progress=gr.Progress()
+):
     import imageio.v2 as imageio
 
     result = _require(result)
@@ -183,11 +206,16 @@ def build_parallax(result, intr_mode, fov, trajectory, amplitude_pct, duration_s
     holes_vis = overlay_mask(warped.image, warped.holes, color=(255, 0, 200), alpha=1.0)
     filled = inpaint_holes(warped)
     steps = [
-        (heatmap_with_colorbar(disp, "magma", "Độ dịch |Δu| (pixel)",
-                               f"Camera dịch ngang t = {tx * 100:.1f} cm"),
-         "① Độ dịch pixel Δu = f·t/Z: vật gần (sáng) dịch nhiều"),
-        (label_image(holes_vis, f"② Lỗ hổng: {warped.holes.mean():.1%} pixel"),
-         "② Sau khi warp + z-buffer: hồng = vùng nền bị lộ (disocclusion)"),
+        (
+            heatmap_with_colorbar(
+                disp, "magma", "Độ dịch |Δu| (pixel)", f"Camera dịch ngang t = {tx * 100:.1f} cm"
+            ),
+            "① Độ dịch pixel Δu = f·t/Z: vật gần (sáng) dịch nhiều",
+        ),
+        (
+            label_image(holes_vis, f"② Lỗ hổng: {warped.holes.mean():.1%} pixel"),
+            "② Sau khi warp + z-buffer: hồng = vùng nền bị lộ (disocclusion)",
+        ),
         (label_image(filled, "③ Sau inpainting"), "③ Lấp lỗ hổng bằng inpainting Telea"),
     ]
 
@@ -195,13 +223,14 @@ def build_parallax(result, intr_mode, fov, trajectory, amplitude_pct, duration_s
     n_frames = max(12, int(duration_s * fps))
     path = OUT_DIR / f"parallax_{int(time.time() * 1000)}.mp4"
     writer = imageio.get_writer(path, fps=fps, codec="libx264", quality=8, macro_block_size=2)
-    frames = render_frames(rgb, depth, K, kind=trajectory, n_frames=n_frames,
-                           amplitude_ratio=ratio)
+    frames = render_frames(rgb, depth, K, kind=trajectory, n_frames=n_frames, amplitude_ratio=ratio)
     for frame in progress.tqdm(frames, total=n_frames, desc="Đang dựng khung hình"):
         writer.append_data(frame)
     writer.close()
-    info = (f"{n_frames} khung · {fps} fps · {w}×{h} · biên độ {tx * 100:.1f} cm "
-            f"({amplitude_pct:.1f}% độ sâu trung vị {np.median(depth):.2f} m)")
+    info = (
+        f"{n_frames} khung · {fps} fps · {w}×{h} · biên độ {tx * 100:.1f} cm "
+        f"({amplitude_pct:.1f}% độ sâu trung vị {np.median(depth):.2f} m)"
+    )
     return steps, str(path), info
 
 
@@ -215,7 +244,8 @@ Mô hình **tốt nhất** trong benchmark của nhóm (`reports/tao_sinh_anh/be
 
 def build_ui() -> gr.Blocks:
     examples = sorted(str(p) for p in EXAMPLES_DIR.glob("*.png")) + sorted(
-        str(p) for p in EXAMPLES_DIR.glob("*.jpg"))
+        str(p) for p in EXAMPLES_DIR.glob("*.jpg")
+    )
 
     with gr.Blocks(title="Depth Anything V2 Demo") as demo:
         state = gr.State(None)
@@ -223,7 +253,9 @@ def build_ui() -> gr.Blocks:
         with gr.Row():
             with gr.Column(scale=1):
                 inp = gr.Image(type="filepath", label="Ảnh đầu vào", height=320)
-                domain = gr.Radio(DOMAIN_CHOICES, value="auto", label="Miền cảnh (chọn checkpoint mét)")
+                domain = gr.Radio(
+                    DOMAIN_CHOICES, value="auto", label="Miền cảnh (chọn checkpoint mét)"
+                )
                 run_btn = gr.Button("Ước lượng độ sâu", variant="primary")
                 if examples:
                     gr.Examples(examples, inputs=inp, label="Ảnh mẫu (NYU / KITTI)")
@@ -235,8 +267,11 @@ def build_ui() -> gr.Blocks:
             with gr.Tab("① So sánh trước / sau"):
                 gr.Markdown(explain.BEFORE_AFTER_MD)
                 with gr.Row():
-                    source = gr.Radio([("Tương đối (DAv2-Base)", "relative"), ("Mét (DAv2-Metric)", "metric")],
-                                      value="relative", label="Loại độ sâu")
+                    source = gr.Radio(
+                        [("Tương đối (DAv2-Base)", "relative"), ("Mét (DAv2-Metric)", "metric")],
+                        value="relative",
+                        label="Loại độ sâu",
+                    )
                     cmap = gr.Dropdown(list(COLORMAPS), value="Spectral_r", label="Bảng màu")
                 slider = gr.ImageSlider(label="Kéo để so sánh: ảnh gốc ↔ độ sâu", max_height=640)
                 colorbar = gr.Plot(label="Thang màu")
@@ -248,25 +283,43 @@ def build_ui() -> gr.Blocks:
                     gr.HTML(explain.PINHOLE_SVG)
                 with gr.Row():
                     intr = gr.Radio(INTRINSIC_CHOICES, value="fov", label="Thông số camera")
-                    fov = gr.Slider(30, 120, value=60, step=1, label="FOV ngang (°), dùng khi ước lượng")
+                    fov = gr.Slider(
+                        30, 120, value=60, step=1, label="FOV ngang (°), dùng khi ước lượng"
+                    )
                 with gr.Row():
-                    edge = gr.Slider(0.05, 0.50, value=0.15, step=0.01,
-                                     label="Ngưỡng lọc flying pixels (bước nhảy disparity)")
+                    edge = gr.Slider(
+                        0.05,
+                        0.50,
+                        value=0.15,
+                        step=0.01,
+                        label="Ngưỡng lọc flying pixels (bước nhảy disparity)",
+                    )
                     res = gr.Slider(20, 200, value=80, step=10, label="Số điểm lưới (nghìn)")
                 pc_btn = gr.Button("Dựng point cloud", variant="primary")
-                pc_steps = gr.Gallery(label="Minh họa từng bước trên chính ảnh của bạn", columns=3,
-                                      height=260, object_fit="contain")
+                pc_steps = gr.Gallery(
+                    label="Minh họa từng bước trên chính ảnh của bạn",
+                    columns=3,
+                    height=260,
+                    object_fit="contain",
+                )
                 pc_info = gr.Markdown()
                 with gr.Row():
                     pc_plot = gr.Plot(label="Point cloud + camera frustum (kéo để xoay)")
                 with gr.Row():
-                    pc_mesh = gr.Model3D(label="Mesh 3D có màu (.glb)", height=480,
-                                         clear_color=(0.08, 0.08, 0.1, 1.0))
-                    pc_files = gr.File(label="Tải về (.glb mesh · .ply point cloud)", file_count="multiple")
+                    pc_mesh = gr.Model3D(
+                        label="Mesh 3D có màu (.glb)",
+                        height=480,
+                        clear_color=(0.08, 0.08, 0.1, 1.0),
+                    )
+                    pc_files = gr.File(
+                        label="Tải về (.glb mesh · .ply point cloud)", file_count="multiple"
+                    )
 
             # ---------------- Tab 3
             with gr.Tab("③ Parallax 3D"):
-                with gr.Accordion("Giải thích & minh họa: vì sao ảnh tĩnh “chuyển động” được", open=True):
+                with gr.Accordion(
+                    "Giải thích & minh họa: vì sao ảnh tĩnh “chuyển động” được", open=True
+                ):
                     gr.Markdown(explain.PARALLAX_MD, latex_delimiters=LATEX)
                     gr.HTML(explain.PARALLAX_SVG)
                 with gr.Row():
@@ -274,22 +327,33 @@ def build_ui() -> gr.Blocks:
                     amp = gr.Slider(0.5, 10, value=3, step=0.5, label="Biên độ (% độ sâu trung vị)")
                     dur = gr.Slider(1, 6, value=3, step=0.5, label="Thời lượng (giây)")
                 px_btn = gr.Button("Tạo video parallax", variant="primary")
-                px_steps = gr.Gallery(label="Minh họa từng bước trên chính ảnh của bạn", columns=3,
-                                      height=300, object_fit="contain")
+                px_steps = gr.Gallery(
+                    label="Minh họa từng bước trên chính ảnh của bạn",
+                    columns=3,
+                    height=300,
+                    object_fit="contain",
+                )
                 px_info = gr.Markdown()
                 px_video = gr.Video(label="Video parallax", autoplay=True, loop=True, height=480)
 
         # ---------------- events
         run_btn.click(
             run_depth, [inp, domain, source, cmap], [state, info, slider, colorbar, intr]
-        ).then(build_pointcloud, [state, intr, fov, edge, res],
-               [pc_steps, pc_plot, pc_mesh, pc_files, pc_info])
+        ).then(
+            build_pointcloud,
+            [state, intr, fov, edge, res],
+            [pc_steps, pc_plot, pc_mesh, pc_files, pc_info],
+        )
         for comp in (source, cmap):
             comp.change(before_after, [state, source, cmap], [slider, colorbar])
-        pc_btn.click(build_pointcloud, [state, intr, fov, edge, res],
-                     [pc_steps, pc_plot, pc_mesh, pc_files, pc_info])
-        px_btn.click(build_parallax, [state, intr, fov, traj, amp, dur],
-                     [px_steps, px_video, px_info])
+        pc_btn.click(
+            build_pointcloud,
+            [state, intr, fov, edge, res],
+            [pc_steps, pc_plot, pc_mesh, pc_files, pc_info],
+        )
+        px_btn.click(
+            build_parallax, [state, intr, fov, traj, amp, dur], [px_steps, px_video, px_info]
+        )
     return demo
 
 
@@ -300,8 +364,12 @@ def main() -> None:
     parser.add_argument("--share", action="store_true", help="create a temporary public link")
     args = parser.parse_args()
     build_ui().queue(max_size=16).launch(
-        server_name=args.host, server_port=args.port, share=args.share,
-        allowed_paths=[str(OUT_DIR)], theme=gr.themes.Soft(), max_file_size="20mb",
+        server_name=args.host,
+        server_port=args.port,
+        share=args.share,
+        allowed_paths=[str(OUT_DIR)],
+        theme=gr.themes.Soft(),
+        max_file_size="20mb",
     )
 
 
