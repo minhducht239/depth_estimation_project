@@ -1,10 +1,8 @@
 name: CI — Lint & Unit Tests
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_call:      # invoked by cd.yml (single entry point, CI runs exactly once)
+  workflow_dispatch:  # manual run from the Actions tab
 
 jobs:
   lint-and-test:

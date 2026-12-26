@@ -10,6 +10,9 @@ preds/
 *.pth
 *.onnx
 
+# Staging folder for the model baked into the serving image (fetched from GitHub Release)
+model_store/
+
 # MLOps experiment tracking & Hydra outputs
 outputs/
 multirun/

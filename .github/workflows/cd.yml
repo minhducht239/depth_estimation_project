@@ -1,0 +1,136 @@
+name: CD — Test, Build, Smoke-Test & Publish Image
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "papers/**", "submission_mlops_nhom6/**"]
+  pull_request:
+    branches: [main]
+    paths-ignore: ["**.md", "papers/**", "submission_mlops_nhom6/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  MODEL_RELEASE_TAG: model-v2-cgan-l1-onnx
+  MODEL_VERSION: v2_cgan_l1_onnx_fp32
+  MODEL_STAGING_DIR: model_store/pix2pix_nyu_256
+  SMOKE_IMAGE: depth-estimation-api:smoke
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  build-test-publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download champion model from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$MODEL_STAGING_DIR"
+          gh release download "$MODEL_RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir "$MODEL_STAGING_DIR" \
+            --pattern 'generator.onnx' \
+            --pattern 'generator.onnx.data'
+          ls -lh "$MODEL_STAGING_DIR"
+
+      - name: Verify model integrity against SHA-256 pinned in git
+        run: |
+          cd "$MODEL_STAGING_DIR"
+          sha256sum -c "$GITHUB_WORKSPACE/deploy/model/SHA256SUMS"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Compute image tags & OCI labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=sha,prefix=sha-
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build image (load locally for smoke test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.SMOKE_IMAGE }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            MODEL_VERSION=${{ env.MODEL_VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start container
+        run: docker run -d --name api-smoke -p 8000:8000 "$SMOKE_IMAGE"
+
+      - name: Smoke test with real model (golden output, drift, validation, latency, metrics, reload)
+        run: |
+          python3 scripts/smoke_test_api.py \
+            --base-url http://127.0.0.1:8000 \
+            --nyu-image reports/mlops/evidence/live_demo/nyu_input_00000.png \
+            --kitti-image reports/mlops/evidence/live_demo/kitti_input_0000000006.png \
+            --golden reports/mlops/evidence/live_demo/nyu_prediction.json \
+            --expect-version "$MODEL_VERSION" \
+            --max-p95-ms 1500
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker logs api-smoke
+
+      - name: Stop container
+        if: always()
+        run: docker rm -f api-smoke || true
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the tested image (cache hit, no rebuild)
+        id: push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+            MODEL_VERSION=${{ env.MODEL_VERSION }}
+          cache-from: type=gha
+
+      - name: Release summary
+        if: github.event_name != 'pull_request'
+        run: |
+          {
+            echo "## Published image"
+            echo ""
+            echo "- **Digest:** \`${{ steps.push.outputs.digest }}\`"
+            echo "- **Model:** \`$MODEL_VERSION\` (SHA-256 verified)"
+            echo "- **Tags:**"
+            echo '${{ steps.meta.outputs.tags }}' | sed 's/^/  - `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
