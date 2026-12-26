@@ -1,0 +1,10 @@
+# Demo dependencies (install PyTorch CUDA first):
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124
+transformers>=4.45
+gradio>=6.0
+opencv-python-headless>=4.8
+matplotlib>=3.7
+trimesh>=4.0
+plotly>=5.20
+imageio>=2.34
+imageio-ffmpeg>=0.5
