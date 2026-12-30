@@ -80,9 +80,7 @@ def predict_single_image(
 
         for idx, x0 in enumerate(starts):
             patch_m = denormalize_depth(preds_np[idx], max_depth=max_depth)
-            patch_resized = cv2.resize(
-                patch_m, (crop_size, orig_h), interpolation=cv2.INTER_LINEAR
-            )
+            patch_resized = cv2.resize(patch_m, (crop_size, orig_h), interpolation=cv2.INTER_LINEAR)
             acc_depth[:, x0 : x0 + crop_size] += patch_resized * blend_1d
             acc_weight[:, x0 : x0 + crop_size] += blend_1d
 
@@ -118,7 +116,9 @@ def resolve_split_source(data_root: Path, split_name: str) -> tuple[Path, Path |
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run Pix2Pix standardized inference")
-    parser.add_argument("--checkpoint", type=Path, required=True, help="Path to best.pt / latest.pt")
+    parser.add_argument(
+        "--checkpoint", type=Path, required=True, help="Path to best.pt / latest.pt"
+    )
     parser.add_argument("--config-tag", type=str, default="pix2pix_nyu_256")
     parser.add_argument("--data-root", type=Path, default=PROJECT_ROOT / "data")
     parser.add_argument("--preds-root", type=Path, default=PROJECT_ROOT / "preds")

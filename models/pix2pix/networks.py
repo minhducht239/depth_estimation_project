@@ -35,9 +35,7 @@ def _get_norm_layer(norm_type: str = "batch"):
     if norm_type == "batch":
         return functools.partial(nn.BatchNorm2d, affine=True, track_running_stats=True)
     if norm_type == "instance":
-        return functools.partial(
-            nn.InstanceNorm2d, affine=False, track_running_stats=False
-        )
+        return functools.partial(nn.InstanceNorm2d, affine=False, track_running_stats=False)
     raise ValueError(f"Unsupported norm_type: {norm_type}")
 
 
@@ -65,18 +63,14 @@ class _UnetSkipConnectionBlock(nn.Module):
         if input_nc is None:
             input_nc = outer_nc
 
-        downconv = nn.Conv2d(
-            input_nc, inner_nc, kernel_size=4, stride=2, padding=1, bias=use_bias
-        )
+        downconv = nn.Conv2d(input_nc, inner_nc, kernel_size=4, stride=2, padding=1, bias=use_bias)
         downrelu = nn.LeakyReLU(0.2, inplace=True)
         downnorm = norm_layer(inner_nc)
         uprelu = nn.ReLU(inplace=True)
         upnorm = norm_layer(outer_nc)
 
         if outermost:
-            upconv = nn.ConvTranspose2d(
-                inner_nc * 2, outer_nc, kernel_size=4, stride=2, padding=1
-            )
+            upconv = nn.ConvTranspose2d(inner_nc * 2, outer_nc, kernel_size=4, stride=2, padding=1)
             down = [downconv]
             up = [uprelu, upconv, nn.Tanh()]
             model = down + [submodule] + up
@@ -130,9 +124,7 @@ class UNetGenerator(nn.Module):
         elif image_size == 128:
             num_downs = 7
         else:
-            raise ValueError(
-                f"image_size must be 128, 256, or 512 for U-Net, got {image_size}"
-            )
+            raise ValueError(f"image_size must be 128, 256, or 512 for U-Net, got {image_size}")
 
         self.image_size = image_size
         norm_layer = _get_norm_layer(norm_type)
@@ -234,9 +226,7 @@ class PatchGANDiscriminator(nn.Module):
         ]
 
         # Output 1-channel patch prediction logits (no sigmoid; use BCEWithLogitsLoss)
-        sequence += [
-            nn.Conv2d(ndf * nf_mult, 1, kernel_size=kw, stride=1, padding=padw)
-        ]
+        sequence += [nn.Conv2d(ndf * nf_mult, 1, kernel_size=kw, stride=1, padding=padw)]
         self.model = nn.Sequential(*sequence)
 
     def forward(self, rgb: torch.Tensor, depth: torch.Tensor) -> torch.Tensor:

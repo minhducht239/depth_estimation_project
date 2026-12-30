@@ -356,7 +356,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_start = sub.add_parser("start", help="Allocate a Colab Pro GPU session and install MLOps deps")
+    p_start = sub.add_parser(
+        "start", help="Allocate a Colab Pro GPU session and install MLOps deps"
+    )
     p_start.add_argument("-s", "--session", default="pix2pix")
     p_start.add_argument("--gpu", default="L4", help="T4, L4, A100, H100, or CPU (default: L4)")
     p_start.add_argument("--high-mem", action="store_true")

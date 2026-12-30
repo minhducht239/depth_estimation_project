@@ -154,7 +154,13 @@ def test_hydra_training_smoke_cgan_and_l1only(tmp_path: Path) -> None:
                     "lambda_l1": 100.0,
                 },
                 "tracking": {
-                    "wandb": {"enabled": False, "project": "test", "entity": None, "mode": "disabled", "tags": []},
+                    "wandb": {
+                        "enabled": False,
+                        "project": "test",
+                        "entity": None,
+                        "mode": "disabled",
+                        "tags": [],
+                    },
                     "tensorboard": {"enabled": False, "log_dir": str(tmp_path / "tb")},
                 },
                 "profiler": {
